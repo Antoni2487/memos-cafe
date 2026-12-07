@@ -6,5 +6,21 @@ set -o nounset
 
 
 python /app/manage.py collectstatic --noinput
+python /app/manage.py migrate --noinput
+# Carta inicial con fotos (el plan gratuito de Render no tiene Shell para
+# correrlo a mano). No duplica productos ni pisa fotos ya subidas; si falla,
+# el servidor arranca igual.
+python /app/manage.py poblar_carta || echo "poblar_carta fallo; el servidor arranca igual"
 
-exec gunicorn config.wsgi --bind 0.0.0.0:5000 --chdir=/app
+# Servidor ASGI: atiende HTTP y los WebSocket de Cocina/meseros en el mismo
+# proceso (el plan gratuito de Render da uno solo). Con WSGI (gunicorn
+# config.wsgi) los WebSocket no funcionaban.
+# --proxy-headers: toma la IP real del cliente de X-Forwarded-For (Render
+# esta detras de un proxy); la usan los limites de uso de la API.
+# Render (y otros PaaS) asignan el puerto via $PORT; se cae a 5000 en
+# local/docker-compose donde no se define.
+exec daphne \
+    --bind 0.0.0.0 \
+    --port "${PORT:-5000}" \
+    --proxy-headers \
+    config.asgi:application

@@ -1,7 +1,8 @@
 volumes:
   memos_cafe_local_postgres_data: {}
   memos_cafe_local_postgres_data_backups: {}
-  
+  memos_cafe_local_venv: {}
+
 
 services:
   django:
@@ -12,8 +13,9 @@ services:
     container_name: memos_cafe_local_django
     depends_on:
       - postgres
+      - redis
     volumes:
-      - /app/.venv
+      - memos_cafe_local_venv:/app/.venv
       - .:/app:z
     env_file:
       - ./.envs/.local/.django
@@ -33,3 +35,7 @@ services:
       - memos_cafe_local_postgres_data_backups:/backups
     env_file:
       - ./.envs/.local/.postgres
+
+  redis:
+    image: docker.io/redis:7.2
+    container_name: memos_cafe_local_redis

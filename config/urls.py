@@ -4,35 +4,32 @@ from django.contrib import admin
 from django.urls import include
 from django.urls import path
 from django.views import defaults as default_views
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView
 from drf_spectacular.views import SpectacularSwaggerView
-from rest_framework.authtoken.views import obtain_auth_token
 
 urlpatterns = [
-    path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
+    # Home redirect — requerido por allauth
+    path("", RedirectView.as_view(url="/api/docs/", permanent=False), name="home"),
     path(
         "about/",
-        TemplateView.as_view(template_name="pages/about.html"),
+        RedirectView.as_view(url="/api/docs/", permanent=False),
         name="about",
     ),
-    # Django Admin, use {% url 'admin:index' %}
+    # Django Admin
     path(settings.ADMIN_URL, admin.site.urls),
-    # User management
+    # User management (allauth — para el admin panel)
     path("users/", include("memos_cafe.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),
-    # Your stuff: custom urls includes go here
-    # ...
     # Media files
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
 ]
 
 # API URLS
 urlpatterns += [
-    # API base url
+    # Todos los endpoints del proyecto (incluye JWT login/refresh)
     path("api/", include("config.api_router")),
-    # DRF auth token
-    path("api/auth-token/", obtain_auth_token, name="obtain_auth_token"),
+    # Documentación automática (Swagger)
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path(
         "api/docs/",
@@ -42,8 +39,6 @@ urlpatterns += [
 ]
 
 if settings.DEBUG:
-    # This allows the error pages to be debugged during development, just visit
-    # these url in browser to see how these error pages look like.
     urlpatterns += [
         path(
             "400/",

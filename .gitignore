@@ -16,6 +16,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!frontend/src/lib/
 lib64/
 parts/
 sdist/
@@ -81,6 +82,9 @@ ENV/
 logs
 *.log
 npm-debug.log*
+
+# Backups de BD (memos_cafe/utils/management/commands/backup_bd.py)
+backups/
 yarn-debug.log*
 yarn-error.log*
 
@@ -274,3 +278,38 @@ memos_cafe/media/
 .ipython/
 .env
 .envs/*
+
+# Scripts temporales de debug/fix
+add_logging.py
+fix_logging.py
+fix_reportes.py
+fix_router.py
+setup_logging.py
+ver_services.py
+
+# Dumps y reportes de análisis
+project_dump.txt
+reporte_bandit.txt
+reporte_safety.txt
+frontend/dependencias_front.txt
+frontend/estructura_frontend.txt
+memos_cafe/estructura_backend.txt
+
+# Dependencias (gestionado aparte)
+memos_cafe/requirements.txt
+
+# Escaneos OWASP ZAP
+Escaneo dinámico con OWASP ZAP*
+
+# Reportes generados por scripts/zap_scan.sh (no versionar resultados de escaneo)
+/reportes/*
+!/reportes/.gitkeep
+backend_context_dump.txt
+backend_context_dump2.txt
+frontend_context_dump.txt
+frontend_context_dump2.txt
+project_dump.txt
+
+# Backups de la base de datos (datos de clientes y ventas): nunca al repo
+backups/
+*.json.gpg
