@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import pytest
 from django.contrib.auth.models import Group
+from django.db import IntegrityError
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from memos_cafe.users.tests.factories import UserFactory
 from memos_cafe.roles.models import PermisoRol
+from memos_cafe.users.tests.factories import UserFactory
 
 
 @pytest.fixture
@@ -101,7 +102,11 @@ class TestPermisoRolList:
         assert "puede_acceder" in item
 
     @pytest.mark.django_db
-    def test_lista_no_esta_paginada_devuelve_todas_las_filas(self, admin_client, permiso):
+    def test_lista_no_esta_paginada_devuelve_todas_las_filas(
+        self,
+        admin_client,
+        permiso,
+    ):
         """Regresion: con paginacion default (20/pagina) esta tabla de 24
         filas perdia 'usuarios' y parte de 'reportes' en silencio."""
         response = admin_client.get("/api/roles/permisos/")
@@ -180,7 +185,9 @@ class TestPermisoRolModel:
     @pytest.mark.django_db
     def test_str_activo(self, db):
         p, _ = PermisoRol.objects.update_or_create(
-            modulo="caja", rol="admin", defaults={"puede_acceder": True}
+            modulo="caja",
+            rol="admin",
+            defaults={"puede_acceder": True},
         )
         assert "admin" in str(p)
         assert "caja" in str(p)
@@ -189,7 +196,9 @@ class TestPermisoRolModel:
     @pytest.mark.django_db
     def test_str_inactivo(self, db):
         p, _ = PermisoRol.objects.update_or_create(
-            modulo="reportes", rol="mesero", defaults={"puede_acceder": False}
+            modulo="reportes",
+            rol="mesero",
+            defaults={"puede_acceder": False},
         )
         assert "❌" in str(p)
 
@@ -197,9 +206,13 @@ class TestPermisoRolModel:
     def test_unique_together(self, db):
         PermisoRol.objects.filter(modulo="mesas", rol="cajero").delete()
         PermisoRol.objects.create(
-            modulo="mesas", rol="cajero", puede_acceder=True
+            modulo="mesas",
+            rol="cajero",
+            puede_acceder=True,
         )
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             PermisoRol.objects.create(
-                modulo="mesas", rol="cajero", puede_acceder=False
+                modulo="mesas",
+                rol="cajero",
+                puede_acceder=False,
             )

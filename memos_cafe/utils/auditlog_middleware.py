@@ -21,7 +21,7 @@ class JWTAuditlogMiddleware(AuditlogMiddleware):
             if result is not None:
                 user, _ = result
                 return user
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass
 
         return None

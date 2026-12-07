@@ -1,13 +1,15 @@
-import pytest
-from decimal import Decimal
 from datetime import timedelta
+from decimal import Decimal
+
+import pytest
 from django.utils import timezone
-from memos_cafe.productos.services import (
-    CategoriaService, ProductoService, PromocionService
-)
-from memos_cafe.productos.tests.factories import (
-    CategoriaFactory, ProductoFactory, PromocionFactory
-)
+
+from memos_cafe.productos.services import CategoriaService
+from memos_cafe.productos.services import ProductoService
+from memos_cafe.productos.services import PromocionService
+from memos_cafe.productos.tests.factories import CategoriaFactory
+from memos_cafe.productos.tests.factories import ProductoFactory
+from memos_cafe.productos.tests.factories import PromocionFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -25,7 +27,7 @@ class TestCategoriaService:
 
     def test_crear_categoria_duplicada_case_insensitive(self):
         CategoriaService.crear("Bebidas")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Ya existe"):
             CategoriaService.crear("bebidas")
 
     def test_editar_categoria(self):
@@ -126,15 +128,18 @@ class TestPromocionService:
         hoy = timezone.localdate()
         with pytest.raises(ValueError, match="mayor a 0"):
             PromocionService.crear(
-                nombre="X", precio=Decimal("0"),
-                fecha_inicio=hoy, fecha_fin=hoy + timedelta(days=1),
+                nombre="X",
+                precio=Decimal("0"),
+                fecha_inicio=hoy,
+                fecha_fin=hoy + timedelta(days=1),
             )
 
     def test_crear_promocion_fecha_inicio_pasado_lanza_error(self):
         hoy = timezone.localdate()
         with pytest.raises(ValueError, match="pasado"):
             PromocionService.crear(
-                nombre="X", precio=Decimal("5.00"),
+                nombre="X",
+                precio=Decimal("5.00"),
                 fecha_inicio=hoy - timedelta(days=1),
                 fecha_fin=hoy + timedelta(days=1),
             )
@@ -143,7 +148,8 @@ class TestPromocionService:
         hoy = timezone.localdate()
         with pytest.raises(ValueError, match="anterior"):
             PromocionService.crear(
-                nombre="X", precio=Decimal("5.00"),
+                nombre="X",
+                precio=Decimal("5.00"),
                 fecha_inicio=hoy + timedelta(days=3),
                 fecha_fin=hoy + timedelta(days=1),
             )

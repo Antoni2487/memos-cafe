@@ -11,7 +11,11 @@ from drf_spectacular.views import SpectacularSwaggerView
 urlpatterns = [
     # Home redirect — requerido por allauth
     path("", RedirectView.as_view(url="/api/docs/", permanent=False), name="home"),
-    path("about/", RedirectView.as_view(url="/api/docs/", permanent=False), name="about"),
+    path(
+        "about/",
+        RedirectView.as_view(url="/api/docs/", permanent=False),
+        name="about",
+    ),
     # Django Admin
     path(settings.ADMIN_URL, admin.site.urls),
     # User management (allauth — para el admin panel)
@@ -19,7 +23,6 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     # Media files
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
-    
 ]
 
 # API URLS
@@ -33,7 +36,6 @@ urlpatterns += [
         SpectacularSwaggerView.as_view(url_name="api-schema"),
         name="api-docs",
     ),
-    
 ]
 
 if settings.DEBUG:

@@ -1,4 +1,3 @@
-# ruff: noqa: E501 -- una linea por producto se lee mejor como tabla
 """Carta de Memo's Coffee para poblar un local nuevo (o la demo).
 
 La usa el comando `python manage.py poblar_carta`. Cada producto apunta a

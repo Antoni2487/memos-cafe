@@ -14,7 +14,7 @@ class TestDocumentoIdentidadContratoDeIgualdad:
         return DocumentoIdentidad(DocumentoIdentidad.DNI, "12345678")
 
     def test_reflexividad(self, dni):
-        assert dni == dni
+        assert dni == dni  # noqa: PLR0124
 
     def test_simetria(self):
         a = DocumentoIdentidad(DocumentoIdentidad.DNI, "12345678")
@@ -30,7 +30,7 @@ class TestDocumentoIdentidadContratoDeIgualdad:
 
     def test_no_es_igual_a_none(self, dni):
         assert dni != None  # noqa: E711 — a propósito: probamos __eq__, no "is"
-        assert not (dni == None)  # noqa: E711
+        assert not (dni == None)  # noqa: E711, SIM201
 
     def test_no_es_igual_a_objeto_de_otro_tipo(self, dni):
         assert dni != "12345678"
@@ -75,22 +75,28 @@ class TestDocumentoIdentidadValidacion:
         doc = DocumentoIdentidad(DocumentoIdentidad.DNI, "  12345678  ")
         assert doc.valor == "12345678"
 
-    @pytest.mark.parametrize("valor_invalido", [
-        pytest.param("1234567", id="7-digitos"),
-        pytest.param("123456789", id="9-digitos"),
-        pytest.param("1234567A", id="con-letras"),
-        pytest.param("", id="vacio"),
-    ])
+    @pytest.mark.parametrize(
+        "valor_invalido",
+        [
+            pytest.param("1234567", id="7-digitos"),
+            pytest.param("123456789", id="9-digitos"),
+            pytest.param("1234567A", id="con-letras"),
+            pytest.param("", id="vacio"),
+        ],
+    )
     def test_dni_invalido_lanza_error(self, valor_invalido):
         with pytest.raises(ValueError, match="DNI"):
             DocumentoIdentidad(DocumentoIdentidad.DNI, valor_invalido)
 
-    @pytest.mark.parametrize("valor_invalido", [
-        pytest.param("1234567890", id="10-digitos"),
-        pytest.param("123456789012", id="12-digitos"),
-        pytest.param("1234567890A", id="con-letras"),
-        pytest.param("", id="vacio"),
-    ])
+    @pytest.mark.parametrize(
+        "valor_invalido",
+        [
+            pytest.param("1234567890", id="10-digitos"),
+            pytest.param("123456789012", id="12-digitos"),
+            pytest.param("1234567890A", id="con-letras"),
+            pytest.param("", id="vacio"),
+        ],
+    )
     def test_ruc_invalido_lanza_error(self, valor_invalido):
         with pytest.raises(ValueError, match="RUC"):
             DocumentoIdentidad(DocumentoIdentidad.RUC, valor_invalido)

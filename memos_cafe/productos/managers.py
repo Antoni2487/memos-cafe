@@ -18,7 +18,8 @@ class ProductoManager(models.Manager):
 class PromocionManager(models.Manager):
     def vigentes(self):
         """Promociones activas dentro del rango de fechas actual."""
-        from django.utils import timezone
+        from django.utils import timezone  # noqa: PLC0415
+
         hoy = timezone.localdate()
         return self.filter(
             activo=True,

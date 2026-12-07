@@ -1,10 +1,10 @@
 import logging
-from datetime import datetime
 from pathlib import Path
 
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
 logger = logging.getLogger("memos_cafe.mantenimiento")
 
@@ -38,7 +38,7 @@ class Command(BaseCommand):
         carpeta_backups = Path(settings.BASE_DIR) / "backups"
         carpeta_backups.mkdir(parents=True, exist_ok=True)
 
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = timezone.localtime().strftime("%Y%m%d_%H%M%S")
         archivo_backup = carpeta_backups / f"backup_{timestamp}.json"
 
         try:
@@ -55,14 +55,28 @@ class Command(BaseCommand):
             raise
 
         tamano_kb = round(archivo_backup.stat().st_size / 1024, 1)
-        logger.info("Backup de BD OK | archivo=%s | tamano_kb=%s", archivo_backup.name, tamano_kb)
-        self.stdout.write(self.style.SUCCESS(f"Backup creado: {archivo_backup} ({tamano_kb} KB)"))
+        logger.info(
+            "Backup de BD OK | archivo=%s | tamano_kb=%s",
+            archivo_backup.name,
+            tamano_kb,
+        )
+        self.stdout.write(
+            self.style.SUCCESS(f"Backup creado: {archivo_backup} ({tamano_kb} KB)"),
+        )
 
         self._rotar_backups_viejos(carpeta_backups)
 
     def _rotar_backups_viejos(self, carpeta_backups):
-        backups = sorted(carpeta_backups.glob("backup_*.json"), key=lambda p: p.stat().st_mtime)
-        sobrantes = backups[:-BACKUPS_A_CONSERVAR] if len(backups) > BACKUPS_A_CONSERVAR else []
+        backups = sorted(
+            carpeta_backups.glob("backup_*.json"),
+            key=lambda p: p.stat().st_mtime,
+        )
+        sobrantes = (
+            backups[:-BACKUPS_A_CONSERVAR] if len(backups) > BACKUPS_A_CONSERVAR else []
+        )
         for backup_viejo in sobrantes:
             backup_viejo.unlink()
-            logger.info("Backup rotado (eliminado por antiguedad) | archivo=%s", backup_viejo.name)
+            logger.info(
+                "Backup rotado (eliminado por antiguedad) | archivo=%s",
+                backup_viejo.name,
+            )

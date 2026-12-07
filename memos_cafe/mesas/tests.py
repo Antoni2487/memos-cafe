@@ -36,14 +36,21 @@ class TestMesaServiceCambiarEstado:
         mesa_reservada.refresh_from_db()
         assert mesa_reservada.estado == Mesa.Estado.LIBRE
 
-    @pytest.mark.parametrize("estado_actual,estado_destino", [
-        (Mesa.Estado.OCUPADA, Mesa.Estado.LIBRE),
-        (Mesa.Estado.OCUPADA, Mesa.Estado.RESERVADA),
-        (Mesa.Estado.LIBRE, Mesa.Estado.OCUPADA),
-        (Mesa.Estado.RESERVADA, Mesa.Estado.OCUPADA),
-        (Mesa.Estado.LIBRE, Mesa.Estado.LIBRE),
-    ])
-    def test_transiciones_manuales_invalidas_lanzan_error(self, estado_actual, estado_destino):
+    @pytest.mark.parametrize(
+        ("estado_actual", "estado_destino"),
+        [
+            (Mesa.Estado.OCUPADA, Mesa.Estado.LIBRE),
+            (Mesa.Estado.OCUPADA, Mesa.Estado.RESERVADA),
+            (Mesa.Estado.LIBRE, Mesa.Estado.OCUPADA),
+            (Mesa.Estado.RESERVADA, Mesa.Estado.OCUPADA),
+            (Mesa.Estado.LIBRE, Mesa.Estado.LIBRE),
+        ],
+    )
+    def test_transiciones_manuales_invalidas_lanzan_error(
+        self,
+        estado_actual,
+        estado_destino,
+    ):
         mesa = MesaFactory(estado=estado_actual)
         with pytest.raises(ValueError, match="No se puede cambiar"):
             MesaService.cambiar_estado(mesa, estado_destino)
@@ -70,33 +77,47 @@ class TestMesaModuloHabilitado:
     def test_mesero_lista_mesas_sin_importar_el_modulo(self, mesero_client):
         MesaFactory()
         PermisoRol.objects.update_or_create(
-            modulo="mesas", rol="mesero", defaults={"puede_acceder": False}
+            modulo="mesas",
+            rol="mesero",
+            defaults={"puede_acceder": False},
         )
 
         r = mesero_client.get("/api/mesas/")
 
-        assert r.status_code == 200
+        assert r.status_code == 200  # noqa: PLR2004
 
     def test_mesero_sin_modulo_mesas_no_puede_cambiar_estado(self, mesero_client):
         mesa = MesaFactory(estado=Mesa.Estado.LIBRE)
         PermisoRol.objects.update_or_create(
-            modulo="mesas", rol="mesero", defaults={"puede_acceder": False}
+            modulo="mesas",
+            rol="mesero",
+            defaults={"puede_acceder": False},
         )
 
-        r = mesero_client.patch(f"/api/mesas/{mesa.id}/estado/", {"estado": "reservada"}, format="json")
+        r = mesero_client.patch(
+            f"/api/mesas/{mesa.id}/estado/",
+            {"estado": "reservada"},
+            format="json",
+        )
 
-        assert r.status_code == 403
+        assert r.status_code == 403  # noqa: PLR2004
         mesa.refresh_from_db()
         assert mesa.estado == Mesa.Estado.LIBRE
 
     def test_mesero_con_modulo_mesas_puede_cambiar_estado(self, mesero_client):
         mesa = MesaFactory(estado=Mesa.Estado.LIBRE)
         PermisoRol.objects.update_or_create(
-            modulo="mesas", rol="mesero", defaults={"puede_acceder": True}
+            modulo="mesas",
+            rol="mesero",
+            defaults={"puede_acceder": True},
         )
 
-        r = mesero_client.patch(f"/api/mesas/{mesa.id}/estado/", {"estado": "reservada"}, format="json")
+        r = mesero_client.patch(
+            f"/api/mesas/{mesa.id}/estado/",
+            {"estado": "reservada"},
+            format="json",
+        )
 
-        assert r.status_code == 200
+        assert r.status_code == 200  # noqa: PLR2004
         mesa.refresh_from_db()
         assert mesa.estado == Mesa.Estado.RESERVADA

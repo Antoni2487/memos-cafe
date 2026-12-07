@@ -1,9 +1,11 @@
-import factory
 from decimal import Decimal
-from memos_cafe.caja.models import Caja, MovimientoCaja, Pago
-from memos_cafe.users.tests.factories import UserFactory
+
+import factory
+
+from memos_cafe.caja.models import Caja
 from memos_cafe.mesas.models import Mesa
 from memos_cafe.ordenes.models import Orden
+from memos_cafe.users.tests.factories import UserFactory
 
 
 class CajaFactory(factory.django.DjangoModelFactory):

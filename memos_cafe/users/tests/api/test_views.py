@@ -103,32 +103,44 @@ class TestUserMe:
 
 class TestUserCreate:
     def test_admin_puede_crear_usuario(self, admin_client):
-        response = admin_client.post("/api/users/", {
-            "email": "nuevo@test.com",
-            "password": "Nuevo1234!",
-            "name": "Nuevo Usuario",
-        })
+        response = admin_client.post(
+            "/api/users/",
+            {
+                "email": "nuevo@test.com",
+                "password": "Nuevo1234!",
+                "name": "Nuevo Usuario",
+            },
+        )
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["email"] == "nuevo@test.com"
 
     def test_cajero_no_puede_crear_usuario(self, cajero_client):
-        response = cajero_client.post("/api/users/", {
-            "email": "nuevo@test.com",
-            "password": "Nuevo1234!",
-        })
+        response = cajero_client.post(
+            "/api/users/",
+            {
+                "email": "nuevo@test.com",
+                "password": "Nuevo1234!",
+            },
+        )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_crear_usuario_sin_email_falla(self, admin_client):
-        response = admin_client.post("/api/users/", {
-            "password": "Nuevo1234!",
-        })
+        response = admin_client.post(
+            "/api/users/",
+            {
+                "password": "Nuevo1234!",
+            },
+        )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_crear_usuario_password_corto_falla(self, admin_client):
-        response = admin_client.post("/api/users/", {
-            "email": "corto@test.com",
-            "password": "123",
-        })
+        response = admin_client.post(
+            "/api/users/",
+            {
+                "email": "corto@test.com",
+                "password": "123",
+            },
+        )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
 
@@ -182,18 +194,24 @@ class TestToggleActivo:
 class TestLogin:
     @pytest.mark.django_db
     def test_login_exitoso(self, api_client, admin_user):
-        response = api_client.post("/api/auth/login/", {
-            "email": admin_user.email,
-            "password": "Admin1234!",
-        })
+        response = api_client.post(
+            "/api/auth/login/",
+            {
+                "email": admin_user.email,
+                "password": "Admin1234!",
+            },
+        )
         assert response.status_code == status.HTTP_200_OK
         assert "access" in response.data
         assert "refresh" in response.data
 
     @pytest.mark.django_db
     def test_login_credenciales_invalidas(self, api_client):
-        response = api_client.post("/api/auth/login/", {
-            "email": "noexiste@test.com",
-            "password": "wrongpassword",
-        })
+        response = api_client.post(
+            "/api/auth/login/",
+            {
+                "email": "noexiste@test.com",
+                "password": "wrongpassword",
+            },
+        )
         assert response.status_code == status.HTTP_401_UNAUTHORIZED

@@ -1,11 +1,9 @@
 from rest_framework.routers import DefaultRouter
 
-from memos_cafe.caja.api.views import (
-    CajaViewSet,
-    ComprobanteViewSet,
-    MovimientoCajaViewSet,
-    PagoViewSet,
-)
+from memos_cafe.caja.api.views import CajaViewSet
+from memos_cafe.caja.api.views import ComprobanteViewSet
+from memos_cafe.caja.api.views import MovimientoCajaViewSet
+from memos_cafe.caja.api.views import PagoViewSet
 
 router = DefaultRouter()
 router.register("sesiones", CajaViewSet, basename="caja")
