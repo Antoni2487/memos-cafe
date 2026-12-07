@@ -94,11 +94,10 @@ export function reglasPassword(valor: string): Regla[] {
   ];
 }
 
-/** Para el login solo importa que tenga el largo mínimo (la contraseña ya existe). */
+/** En el login no se exige largo mínimo: la contraseña ya existe y puede
+ * ser anterior a la regla de 8 caracteres. Quien decide es el servidor. */
 export function revisarPasswordLogin(valor: string): Revision {
   if (!valor) return { estado: "vacio", mensaje: "" };
-  const faltan = 8 - valor.length;
-  if (faltan > 0) return { estado: "incompleto", mensaje: faltan === 1 ? "Falta 1 carácter (mínimo 8)." : `Faltan ${faltan} caracteres (mínimo 8).` };
   return { estado: "ok", mensaje: "" };
 }
 
