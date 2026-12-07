@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { BellRing, BookOpen, Flower2, ShoppingBag, WifiOff, type LucideIcon } from "lucide-react";
+import { BellRing, BookOpen, ChevronRight, Flower2, ShoppingBag, WifiOff, type LucideIcon } from "lucide-react";
 import CartaCliente from "./CartaCliente";
 import MiPedido from "./MiPedido";
 import ConoceMemos from "./ConoceMemos";
 import Bienvenida from "./Bienvenida";
 import VueloAlCarrito from "./VueloAlCarrito";
+import LlamarMesero from "./LlamarMesero";
+import { useEsperaLlamada } from "./useEsperaLlamada";
+import EnviadoACocina from "./EnviadoACocina";
 import { soles, usePedidoMesa } from "./usePedidoMesa";
 import { movimientoReducido } from "../../utils/movimiento";
 import type { OrdenQR } from "../../types";
@@ -56,6 +59,9 @@ export default function PedidoQRPage() {
   const [bienvenida, setBienvenida] = useState(() => debeDarBienvenida(codigo));
   const [vuelo, setVuelo] = useState<{ src: string; desde: DOMRect } | null>(null);
   const contadorCarrito = useRef<HTMLSpanElement>(null);
+  const [campana, setCampana] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+  const espera = useEsperaLlamada(pedido.mesaNumero);
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pestana]);
   useEffect(() => {
@@ -119,8 +125,10 @@ export default function PedidoQRPage() {
 
   const enviar = async () => {
     const r = await pedido.enviar();
-    if (r === "orden") setAviso({ texto: "¡Listo! Tu pedido ya está en cocina." });
-    if (r === "por_confirmar") setAviso({ texto: "¡Pedido enviado! En un momento pasa a cocina." });
+    if (r === "orden" || r === "por_confirmar") {
+      navigator.vibrate?.([20, 40, 60]);
+      setEnviado(true);
+    }
   };
 
   const activo = pedido.orden !== null || pedido.porConfirmar?.estado === "pendiente";
@@ -134,9 +142,27 @@ export default function PedidoQRPage() {
       )}
 
       <div className="mx-auto w-full max-w-lg">
-        {pestana === "carta" && <CartaCliente pedido={pedido} onAgregado={alAgregar} />}
-        {pestana === "pedido" && <MiPedido pedido={pedido} onEnviar={enviar} onVerCarta={() => setPestana("carta")} />}
-        {pestana === "conoce" && <ConoceMemos onVerCarta={() => setPestana("carta")} />}
+        <div key={pestana} className="pestana-entra">
+          {pestana === "carta" && (
+            <CartaCliente
+              pedido={pedido}
+              onAgregado={alAgregar}
+              onLlamar={() => setCampana(true)}
+              esperaLlamada={espera.restante}
+              onVerPedido={() => setPestana("pedido")}
+            />
+          )}
+          {pestana === "pedido" && (
+            <MiPedido
+              pedido={pedido}
+              onEnviar={enviar}
+              onVerCarta={() => setPestana("carta")}
+              onLlamar={() => setCampana(true)}
+              esperaLlamada={espera.restante}
+            />
+          )}
+          {pestana === "conoce" && <ConoceMemos onVerCarta={() => setPestana("carta")} />}
+        </div>
       </div>
 
       {/* Barra del carrito: aparece en la carta apenas eliges algo */}
@@ -156,7 +182,8 @@ export default function PedidoQRPage() {
               {pedido.cantidadCarrito}
             </span>
             <span className="flex-1 text-left text-[15px] font-semibold">Ver mi pedido</span>
-            <span className="text-[15px] font-semibold tabular-nums">{soles(pedido.totalCarrito)}</span>
+            <span className="font-display text-lg font-semibold tabular-nums">{soles(pedido.totalCarrito)}</span>
+            <ChevronRight className="-mr-1 size-5" aria-hidden />
           </button>
         </div>
       )}
@@ -181,6 +208,22 @@ export default function PedidoQRPage() {
       )}
 
       {vuelo && <VueloAlCarrito src={vuelo.src} desde={vuelo.desde} hacia={contadorCarrito} onFin={terminarVuelo} />}
+
+      {campana && (
+        <LlamarMesero
+          pedido={pedido}
+          restante={espera.restante}
+          onLlamado={() => { espera.registrar(); setAviso({ texto: "Listo, tu mesero ya viene." }); }}
+          onCerrar={() => setCampana(false)}
+        />
+      )}
+
+      {enviado && (
+        <EnviadoACocina
+          pedido={pedido}
+          onFin={() => { setEnviado(false); setPestana("pedido"); }}
+        />
+      )}
 
       {bienvenida && <Bienvenida mesaNumero={pedido.mesaNumero} onFin={terminarBienvenida} />}
 

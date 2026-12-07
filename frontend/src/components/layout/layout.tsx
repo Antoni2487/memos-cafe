@@ -3,7 +3,7 @@ import { AlertCircle, X } from "lucide-react";
 import Sidebar from "./sidebar";
 import Navbar from "./navbar";
 import BottomNav from "./bottomNav";
-import PedidosPorConfirmar from "./PedidosPorConfirmar";
+import MesasLlaman from "./MesasLlaman";
 import ListosParaServir from "./ListosParaServir";
 import useApiErrors from "../../hooks/useApiErrors";
 
@@ -23,7 +23,7 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Navbar />
         <ListosParaServir />
-        <PedidosPorConfirmar />
+        <MesasLlaman />
 
         {/* Aviso flotante de errores de la API (sin permiso, servidor caído,
             sin conexión): va por encima de todo, también de las ventanas

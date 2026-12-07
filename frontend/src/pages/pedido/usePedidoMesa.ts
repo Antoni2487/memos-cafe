@@ -56,6 +56,7 @@ export function usePedidoMesa(codigo: string) {
   const [mesaInexistente, setMesaInexistente] = useState(false);
   const [sinConexion, setSinConexion] = useState(false);
   const [mesaNumero, setMesaNumero] = useState<number | null>(null);
+  const [enCocina, setEnCocina] = useState(0);
   const [orden, setOrden] = useState<OrdenQR | null>(null);
   const [porConfirmar, setPorConfirmar] = useState<PedidoPorConfirmarQR | null>(null);
   // La visita terminó (se cobró la orden) mientras el cliente la tenía abierta
@@ -93,6 +94,7 @@ export function usePedidoMesa(codigo: string) {
         .estado(codigo)
         .then(({ data }) => {
           setMesaNumero(data.mesa_numero);
+          setEnCocina(data.comandas_en_cocina ?? 0);
           setOrden(data.orden);
           setPorConfirmar(data.pedido_por_confirmar);
           setMesaInexistente(false);
@@ -200,11 +202,22 @@ export function usePedidoMesa(codigo: string) {
     }
   }, [codigo]);
 
+  const llamarMesero = useCallback(async (motivo: string): Promise<boolean> => {
+    setError(null);
+    try {
+      await pedidoQRService.llamarMesero(codigo, motivo);
+      return true;
+    } catch (err) {
+      setError(getErrorMessage(err, "No pudimos llamar a tu mesero. Inténtalo de nuevo en un momento."));
+      return false;
+    }
+  }, [codigo]);
+
   const cantidadCarrito = carrito.reduce((s, i) => s + i.cantidad, 0);
   const totalCarrito = carrito.reduce((s, i) => s + i.precio * i.cantidad, 0);
 
   return {
-    cargando, mesaInexistente, sinConexion, mesaNumero, orden, porConfirmar, visitaTerminada,
+    cargando, mesaInexistente, sinConexion, mesaNumero, enCocina, llamarMesero, orden, porConfirmar, visitaTerminada,
     productos, promociones, cargandoCarta,
     carrito, cantidadCarrito, totalCarrito, agregar, cambiarCantidad, quitar,
     enviar, enviando, pedirCuenta, error, limpiarError: () => setError(null),

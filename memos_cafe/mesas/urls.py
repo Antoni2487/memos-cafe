@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework.routers import SimpleRouter
 
 from memos_cafe.mesas.api.qr_views import MesaQREstadoView
+from memos_cafe.mesas.api.qr_views import MesaQRLlamarMeseroView
 from memos_cafe.mesas.api.qr_views import MesaQRPedidoView
 from memos_cafe.mesas.api.qr_views import MesaQRSolicitarCobroView
 from memos_cafe.mesas.api.views import MesaViewSet
@@ -32,6 +33,11 @@ urlpatterns = [
         "qr/<slug:codigo>/solicitar-cobro/",
         MesaQRSolicitarCobroView.as_view(),
         name="mesa-qr-solicitar-cobro",
+    ),
+    path(
+        "qr/<slug:codigo>/llamar-mesero/",
+        MesaQRLlamarMeseroView.as_view(),
+        name="mesa-qr-llamar-mesero",
     ),
     path("plano/", PlanoView.as_view(), name="mesa-plano"),
     *por_confirmar.urls,

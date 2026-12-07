@@ -23,7 +23,7 @@ function Puntos({ total, activa, grande = false }: { total: number; activa: numb
  * (fundido) mientras el cuadradito está en pantalla. No se desliza a mano
  * para que tocarlo siga abriendo la ficha.
  */
-export function MiniGaleria({ fotos, retrasoMs = 0 }: { fotos: string[]; retrasoMs?: number }) {
+export function MiniGaleria({ fotos, retrasoMs = 0, clase = "size-24 rounded-2xl" }: { fotos: string[]; retrasoMs?: number; clase?: string }) {
   const [i, setI] = useState(0);
   const [visible, setVisible] = useState(false);
   const caja = useRef<HTMLSpanElement>(null);
@@ -48,7 +48,7 @@ export function MiniGaleria({ fotos, retrasoMs = 0 }: { fotos: string[]; retraso
   }, [visible, fotos.length, retrasoMs]);
 
   return (
-    <span ref={caja} className="relative block size-24 overflow-hidden rounded-2xl bg-arena">
+    <span ref={caja} className={`relative block overflow-hidden bg-arena ${clase}`}>
       {fotos.map((src, n) => (
         <img
           key={src}

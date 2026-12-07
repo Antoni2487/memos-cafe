@@ -70,6 +70,11 @@ class _StaffConsumer(AsyncJsonWebsocketConsumer):
         QR. Ya fue directo a Cocina; el mesero solo se entera."""
         await self.send_json(event)
 
+    async def mesa_llama_mesero(self, event):
+        """type='mesa.llama_mesero' — el cliente toco la campanita en su
+        celular: un mesero tiene que acercarse a la mesa."""
+        await self.send_json(event)
+
     async def pedido_por_confirmar(self, event):
         """type='pedido.por_confirmar' — primer pedido por QR de una mesa
         libre: un mesero tiene que confirmarlo o rechazarlo."""

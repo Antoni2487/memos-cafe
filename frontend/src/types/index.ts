@@ -503,6 +503,8 @@ export interface SesionMesaQREstado {
   mesa_numero: number;
   orden: OrdenQR | null;
   pedido_por_confirmar: PedidoPorConfirmarQR | null;
+  /** Comandas en cola o preparándose en todo el local (para estimar la hora). */
+  comandas_en_cocina?: number;
 }
 
 /** POST del pedido: va directo a Cocina (orden) o espera al mesero. */
