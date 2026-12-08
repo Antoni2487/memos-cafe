@@ -68,7 +68,9 @@ RUN chmod +x /mantenimiento_diario
 # Copy the application from the builder
 COPY --from=python-build-stage --chown=django:django ${APP_HOME} ${APP_HOME}
 # explicitly create the media folder before changing ownership below
-RUN mkdir -p ${APP_HOME}/memos_cafe/media
+# Se crea como root: sin el chown, django no puede guardar fotos aqui
+# (PermissionError al crear un producto con imagen si no hay Cloudinary).
+RUN mkdir -p ${APP_HOME}/memos_cafe/media \n  && chown django:django ${APP_HOME}/memos_cafe/media
 
 # make django owner of the WORKDIR directory as well.
 RUN chown django:django ${APP_HOME}
