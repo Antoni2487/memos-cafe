@@ -22,8 +22,3 @@ Las capturas antes / después se toman desde la URL pública.
 - Los mensajes de validación usan `aria-live` y `aria-describedby`; los
   campos con error llevan `aria-invalid`.
 - Los colores de texto siguen la paleta existente (pares AA).
-
-## Uso de IA
-
-Se usó Claude Code como apoyo para implementar estos cambios (código,
-pruebas y este registro), siguiendo el prototipo de Figma del equipo.
