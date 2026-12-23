@@ -7,6 +7,10 @@ set -o nounset
 
 python /app/manage.py collectstatic --noinput
 python /app/manage.py migrate --noinput
+# Carta inicial con fotos (el plan gratuito de Render no tiene Shell para
+# correrlo a mano). No duplica productos ni pisa fotos ya subidas; si falla,
+# el servidor arranca igual.
+python /app/manage.py poblar_carta || echo "poblar_carta fallo; el servidor arranca igual"
 
 # Servidor ASGI: atiende HTTP y los WebSocket de Cocina/meseros en el mismo
 # proceso (el plan gratuito de Render da uno solo). Con WSGI (gunicorn

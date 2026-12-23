@@ -59,6 +59,14 @@ export interface Producto {
   categoria_nombre?: string;
   disponible: boolean;
   imagen?: string | null;
+  /** Fotos adicionales a la portada (`imagen`), en el orden de la galería. */
+  fotos?: FotoProducto[];
+}
+
+export interface FotoProducto {
+  id: number;
+  imagen: string;
+  orden: number;
 }
 
 export interface Promocion {
@@ -495,6 +503,8 @@ export interface SesionMesaQREstado {
   mesa_numero: number;
   orden: OrdenQR | null;
   pedido_por_confirmar: PedidoPorConfirmarQR | null;
+  /** Comandas en cola o preparándose en todo el local (para estimar la hora). */
+  comandas_en_cocina?: number;
 }
 
 /** POST del pedido: va directo a Cocina (orden) o espera al mesero. */

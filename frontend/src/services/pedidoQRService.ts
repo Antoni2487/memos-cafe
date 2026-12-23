@@ -50,8 +50,8 @@ const conDispositivo = () => ({ headers: { "X-Dispositivo-QR": idDispositivo() }
 const pedidoQRService = {
   estado: (codigo: string) =>
     api.get<SesionMesaQREstado>(`/mesas/qr/${codigo}/`, conDispositivo()),
-  // 201: la mesa ya tenia pedido, va directo a Cocina.
-  // 202: primer pedido de una mesa libre, espera que el mesero lo confirme.
+  // 201: va directo a Cocina (siempre). El 202 "por confirmar" queda solo
+  // por compatibilidad con pedidos viejos que aún esperaban al mesero.
   pedir: async (codigo: string, items: ItemPedidoQRPayload[]): Promise<RespuestaPedidoQR> => {
     const { data, status } = await api.post<OrdenQR | { pedido_por_confirmar: PedidoPorConfirmarQR }>(
       `/mesas/qr/${codigo}/pedido/`,
@@ -63,6 +63,8 @@ const pedidoQRService = {
     }
     return { tipo: "orden", orden: data as OrdenQR };
   },
+  llamarMesero: (codigo: string, motivo: string) =>
+    api.post(`/mesas/qr/${codigo}/llamar-mesero/`, { motivo }, conDispositivo()),
   solicitarCobro: (codigo: string, metodoPagoSugerido: string) =>
     api.post(
       `/mesas/qr/${codigo}/solicitar-cobro/`,

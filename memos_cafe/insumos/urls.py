@@ -1,6 +1,7 @@
-
 from rest_framework.routers import DefaultRouter
-from memos_cafe.insumos.api.views import RegistroInsumoViewSet, TipoInsumoViewSet
+
+from memos_cafe.insumos.api.views import RegistroInsumoViewSet
+from memos_cafe.insumos.api.views import TipoInsumoViewSet
 
 router = DefaultRouter()
 router.register("registros", RegistroInsumoViewSet, basename="registro-insumo")

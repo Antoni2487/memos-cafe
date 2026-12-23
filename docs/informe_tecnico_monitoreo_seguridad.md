@@ -253,7 +253,7 @@ Esto permite que ZAP ataque endpoints protegidos como un usuario autenticado rea
 
 ### Resultado real: 1 Alto, 2 Medio, 2 Bajo, 3 Informativo
 
-#### 🔴 ALTO — "Inyección SQL" (plugin 40018, CWE-89) — **Falso positivo, verificado**
+#### ALTO — "Inyección SQL" (plugin 40018, CWE-89) — **Falso positivo, verificado**
 
 **Lo que reportó ZAP:** en `POST /api/auth/login/`, campos `email` y `password`, con los payloads:
 ```
@@ -274,7 +274,7 @@ Resultado: **401 Unauthorized** en todos los casos, sin bypass de autenticación
 
 **Estado:** documentado, sin acción de código necesaria (la protección real —ORM parametrizado— ya existe).
 
-#### 🟠 MEDIO — "Cabecera Content-Security-Policy no configurada" (plugin 10038, CWE-693) — **Corregido**
+#### MEDIO — "Cabecera Content-Security-Policy no configurada" (plugin 10038, CWE-693) — **Corregido**
 
 **Lo que reportó ZAP:** faltaba la cabecera `Content-Security-Policy` en `/api/`, `/robots.txt`, `/sitemap.xml`.
 
@@ -303,9 +303,9 @@ Content-Security-Policy: default-src 'none'
 12 failed, 228 passed, 66 warnings in 26.66s
 ```
 
-**Estado:** ✅ corregido y verificado con tests.
+**Estado:** corregido y verificado con tests.
 
-#### 🟠 MEDIO — "Configuración Incorrecta Cross-Domain" (plugin 10098, CWE-264) — **Aceptado, solo entorno local**
+#### MEDIO — "Configuración Incorrecta Cross-Domain" (plugin 10098, CWE-264) — **Aceptado, solo entorno local**
 
 **Lo que reportó ZAP:** cabecera `Access-Control-Allow-Origin: *` en `/static/debug_toolbar/css/print.css`, `toolbar.css`, `js/toolbar.js`.
 
@@ -313,7 +313,7 @@ Content-Security-Policy: default-src 'none'
 
 **Estado:** sin riesgo real en producción — es un artefacto exclusivo del entorno de desarrollo local. No requiere corrección.
 
-#### 🟡 BAJO — "Divulgación de error de aplicación" (plugin 90022, CWE-550)
+#### BAJO — "Divulgación de error de aplicación" (plugin 90022, CWE-550)
 
 **Lo que reportó ZAP:** un `HTTP 500` en `/api/` devolvió un traceback de Python con rutas de archivo (`/app/.venv/lib/python3.12/site-packages/django_extensions/...`).
 
@@ -321,7 +321,7 @@ Content-Security-Policy: default-src 'none'
 
 **Estado:** sin riesgo real en producción — comportamiento esperado y correcto del entorno de desarrollo.
 
-#### 🟡 BAJO — "El servidor filtra información de versión" (plugin 10036, CWE-497)
+#### BAJO — "El servidor filtra información de versión" (plugin 10036, CWE-497)
 
 **Lo que reportó ZAP:** cabecera `Server: Werkzeug/3.1.8 Python/3.12.12` en varias respuestas.
 
@@ -329,7 +329,7 @@ Content-Security-Policy: default-src 'none'
 
 **Estado:** sin riesgo real en producción — artefacto del servidor de desarrollo local.
 
-#### ⚪ INFORMATIVO (3 hallazgos, sin acción requerida)
+#### INFORMATIVO (3 hallazgos, sin acción requerida)
 - **"Aplicación Web Moderna"** — ZAP detecta que es una SPA y sugiere usar Ajax Spider. Informativo, no es una vulnerabilidad.
 - **"Comentarios sospechosos"** — detectó palabras como `DEBUG`, `FROM`, `USER` en comentarios de JS de debug_toolbar y en el traceback de depuración (mismo origen que el hallazgo de CWE-550 arriba). Mismo análisis: solo entorno local.
 - **"Petición de Autenticación Identificada"** — ZAP simplemente confirma que reconoció `/api/auth/login/` como el endpoint de login. Confirma que la configuración de autenticación (Replacer) funcionó correctamente.
@@ -339,7 +339,7 @@ Content-Security-Policy: default-src 'none'
 | Riesgo | Hallazgo | CWE | Estado |
 |---|---|---|---|
 | Alto | Inyección SQL | 89 | Falso positivo verificado (rate limiter + ORM parametrizado) |
-| Medio | CSP no configurada | 693 | ✅ Corregido (middleware nuevo) |
+| Medio | CSP no configurada | 693 | Corregido (middleware nuevo) |
 | Medio | CORS en debug_toolbar | 264 | Sin riesgo — solo `DEBUG=True` local |
 | Bajo | Traceback expuesto en error 500 | 550 | Sin riesgo — solo `DEBUG=True` local |
 | Bajo | Server header (Werkzeug) | 497 | Sin riesgo — prod usa Gunicorn |

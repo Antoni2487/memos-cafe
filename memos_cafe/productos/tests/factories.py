@@ -1,7 +1,11 @@
-import factory
 from decimal import Decimal
+
+import factory
 from django.utils import timezone
-from memos_cafe.productos.models import Categoria, Producto, Promocion
+
+from memos_cafe.productos.models import Categoria
+from memos_cafe.productos.models import Producto
+from memos_cafe.productos.models import Promocion
 
 
 class CategoriaFactory(factory.django.DjangoModelFactory):
@@ -34,6 +38,6 @@ class PromocionFactory(factory.django.DjangoModelFactory):
     activo = True
     fecha_inicio = factory.LazyFunction(timezone.localdate)
     fecha_fin = factory.LazyFunction(
-        lambda: timezone.localdate() + timezone.timedelta(days=7)
+        lambda: timezone.localdate() + timezone.timedelta(days=7),
     )
     imagen = None

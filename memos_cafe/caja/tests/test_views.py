@@ -146,4 +146,4 @@ class TestEntreFechasEquivaleADate:
         )
 
         assert con_rango == con_date
-        assert len(con_rango) == 2  # noqa: PLR2004
+        assert len(con_rango) == 2

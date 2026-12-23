@@ -14,13 +14,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from memos_cafe.mesas.api import throttles
+from memos_cafe.mesas.api.serializers import LlamarMeseroQRSerializer
 from memos_cafe.mesas.api.serializers import OrdenQRSerializer
-from memos_cafe.mesas.api.serializers import PedidoPorConfirmarSerializer
 from memos_cafe.mesas.api.serializers import PedidoQRSerializer
 from memos_cafe.mesas.api.serializers import SesionMesaQREstadoSerializer
 from memos_cafe.mesas.api.serializers import SolicitarCobroQRSerializer
 from memos_cafe.mesas.models import Mesa
-from memos_cafe.mesas.models import PedidoPorConfirmar
 from memos_cafe.mesas.services import SesionMesaService
 
 
@@ -50,6 +49,7 @@ class MesaQREstadoView(APIView):
             "sesion_activa": sesion is not None or orden is not None,
             "mesa_numero": mesa.numero,
             "pedido_por_confirmar": SesionMesaService.ultimo_pedido_no_confirmado(mesa),
+            "comandas_en_cocina": SesionMesaService.comandas_en_cocina(),
             "orden": orden,  # instancia cruda o None — el campo nested
             # OrdenQRSerializer de SesionMesaQREstadoSerializer la serializa
             # el solo; pre-serializarla aca duplicaba el paso y rompia con
@@ -60,7 +60,7 @@ class MesaQREstadoView(APIView):
 
 class MesaQRPedidoView(APIView):
     """POST /api/mesas/qr/<codigo>/pedido/ — el cliente confirma su
-    carrito (pedido inicial o una ronda mas)."""
+    carrito (pedido inicial o una ronda mas) y pasa directo a Cocina."""
 
     permission_classes = []
     throttle_classes = throttles.PEDIDO
@@ -78,17 +78,7 @@ class MesaQRPedidoView(APIView):
         except ValueError as e:
             raise ValidationError({"detail": str(e)}) from e
 
-        if isinstance(resultado, PedidoPorConfirmar):
-            # Primer pedido de una mesa libre: espera al mesero.
-            return Response(
-                {
-                    "estado": "por_confirmar",
-                    "pedido_por_confirmar": PedidoPorConfirmarSerializer(
-                        resultado,
-                    ).data,
-                },
-                status=202,
-            )
+        # Siempre va directo a Cocina (ya no espera a que un mesero lo acepte).
         return Response(OrdenQRSerializer(resultado).data, status=201)
 
 
@@ -113,4 +103,19 @@ class MesaQRSolicitarCobroView(APIView):
         except ValueError as e:
             raise ValidationError({"detail": str(e)}) from e
 
+        return Response(status=201)
+
+
+class MesaQRLlamarMeseroView(APIView):
+    """POST /api/mesas/qr/<codigo>/llamar-mesero/ — la campanita: el
+    cliente avisa que necesita al mesero sin tener que buscarlo."""
+
+    permission_classes = []
+    throttle_classes = throttles.COBRO
+
+    def post(self, request, codigo):
+        mesa = _mesa_activa_o_404(codigo)
+        serializer = LlamarMeseroQRSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        SesionMesaService.llamar_mesero(mesa, serializer.validated_data["motivo"])
         return Response(status=201)

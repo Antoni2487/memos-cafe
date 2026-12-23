@@ -1,4 +1,5 @@
-from memos_cafe.utils.validators import es_dni_valido, es_ruc_valido
+from memos_cafe.utils.validators import es_dni_valido
+from memos_cafe.utils.validators import es_ruc_valido
 
 
 class DocumentoIdentidad:
@@ -17,13 +18,16 @@ class DocumentoIdentidad:
 
     def __init__(self, tipo: str, valor: str):
         if tipo not in self.TIPOS_VALIDOS:
-            raise ValueError(f"Tipo de documento inválido: {tipo!r}")
+            msg = f"Tipo de documento inválido: {tipo!r}"
+            raise ValueError(msg)
 
         valor_normalizado = (valor or "").strip()
         if tipo == self.DNI and not es_dni_valido(valor_normalizado):
-            raise ValueError("El DNI debe tener exactamente 8 dígitos numéricos.")
+            msg = "El DNI debe tener exactamente 8 dígitos numéricos."
+            raise ValueError(msg)
         if tipo == self.RUC and not es_ruc_valido(valor_normalizado):
-            raise ValueError("El RUC debe tener exactamente 11 dígitos numéricos.")
+            msg = "El RUC debe tener exactamente 11 dígitos numéricos."
+            raise ValueError(msg)
 
         self._tipo = tipo
         self._valor = valor_normalizado

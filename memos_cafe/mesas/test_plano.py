@@ -16,6 +16,7 @@ from memos_cafe.caja.tests.factories import CajaFactory
 from memos_cafe.caja.tests.factories import MesaFactory
 from memos_cafe.mesas.models import ElementoPlano
 from memos_cafe.mesas.models import Mesa
+from memos_cafe.mesas.models import PedidoPorConfirmar
 from memos_cafe.mesas.services import MesaService
 from memos_cafe.mesas.services import PlanoService
 from memos_cafe.ordenes.models import Comanda
@@ -283,12 +284,21 @@ class TestVistaDelMesero:
         assert sala["metodo_cuenta"] == "Efectivo"
 
     def test_primer_pedido_qr_esperando(self):
+        """Datos de antes: un primer pedido que aun esperaba al mesero."""
         mesa = MesaFactory(numero=9, estado=Mesa.Estado.LIBRE)
         producto = ProductoFactory()
-        APIClient().post(
-            f"/api/mesas/qr/{mesa.codigo_qr}/pedido/",
-            {"items": [{"producto": producto.id, "cantidad": 1}]},
-            format="json",
+        PedidoPorConfirmar.objects.create(
+            mesa=mesa,
+            items=[
+                {
+                    "producto": producto.id,
+                    "promocion": None,
+                    "cantidad": 1,
+                    "nota": "",
+                    "nombre": producto.nombre,
+                    "precio": str(producto.precio),
+                },
+            ],
         )
         mesero, _ = _cliente("mesero")
 

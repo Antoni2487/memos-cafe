@@ -8,7 +8,7 @@ Puntaje total de la rúbrica: **20 puntos** (Pruebas de Software y seguridad: 2,
 
 | Nivel | Requisito | ¿Cumplido? |
 |---|---|---|
-| Estándar Esperado (2) | Testing 60%, Pruebas de Seguridad 70%, con reporte | ✅ |
+| Estándar Esperado (2) | Testing 60%, Pruebas de Seguridad 70%, con reporte | Cumple |
 
 **Evidencia:**
 - 240 tests automatizados (pytest-django + factory_boy), 228 pasando. Los 12 restantes son fallos preexistentes documentados y explicados (no regresiones).
@@ -25,7 +25,7 @@ Puntaje total de la rúbrica: **20 puntos** (Pruebas de Software y seguridad: 2,
 
 | Nivel | Requisito | ¿Cumplido? |
 |---|---|---|
-| Estándar Esperado (2) | Aplicación desplegada, servidor configurado, con retroalimentación aplicada | ✅ |
+| Estándar Esperado (2) | Aplicación desplegada, servidor configurado, con retroalimentación aplicada | Cumple |
 
 **Evidencia:**
 - Sistema completo desplegado y funcionando: backend (Render), frontend (Vercel), base de datos (Neon), landing page (Vercel).
@@ -40,7 +40,7 @@ Puntaje total de la rúbrica: **20 puntos** (Pruebas de Software y seguridad: 2,
 
 | Nivel | Requisito | ¿Cumplido? |
 |---|---|---|
-| Estándar Esperado (6) | Avance 90% + plan de monitoreo exhaustivo, dominio de logs + performance tools + health tools | ✅ |
+| Estándar Esperado (6) | Avance 90% + plan de monitoreo exhaustivo, dominio de logs + performance tools + health tools | Cumple |
 
 **Evidencia:**
 - Logs estructurados: inicio/cierre de sesión, fallos de login, transacciones críticas (pagos, anulaciones, apertura/cierre de caja).
@@ -57,7 +57,7 @@ Puntaje total de la rúbrica: **20 puntos** (Pruebas de Software y seguridad: 2,
 
 | Nivel | Requisito | ¿Cumplido? |
 |---|---|---|
-| Estándar Esperado (5) | Proyecto 100% + plan de mantenimiento integral (cron jobs, backups, scripts) | ✅ |
+| Estándar Esperado (5) | Proyecto 100% + plan de mantenimiento integral (cron jobs, backups, scripts) | Cumple |
 
 **Evidencia:** ver detalle completo en `docs/plan_mantenimiento.md`.
 - **Script real:** comando propio `backup_bd` (dumpdata + rotación automática de los últimos 7 backups), probado en vivo contra la BD real: `Backup creado: /app/backups/backup_20260720_180731.json (67.5 KB)`, rotación verificada tras 8 corridas seguidas.
@@ -74,7 +74,7 @@ Puntaje total de la rúbrica: **20 puntos** (Pruebas de Software y seguridad: 2,
 
 | Nivel | Requisito | ¿Cumplido? |
 |---|---|---|
-| Estándar Esperado (3) | Completa + coherente + buenas prácticas + autoría, los 4 criterios | ✅ (ya corregido) |
+| Estándar Esperado (3) | Completa + coherente + buenas prácticas + autoría, los 4 criterios | Cumple (ya corregido) |
 
 **Evidencia:**
 - **Completa**: todos los módulos funcionales (mesas, órdenes, caja, productos, reportes, roles, usuarios), desplegado en producción.
@@ -100,11 +100,11 @@ No se puede evaluar de antemano — depende de la presentación en vivo. Recomen
 
 | Criterio | Puntos | Estado |
 |---|---|---|
-| Pruebas de Software y seguridad | 2/2 | ✅ Listo |
-| Despliegue | 2/2 | ✅ Listo |
-| Monitoreo | 6/6 | ✅ Listo |
-| Mantenimiento | 5/5 | ✅ Listo (falta activar 3 secrets en GitHub para el cron en producción) |
-| Construcción del producto final | 3/3 | ✅ Listo |
+| Pruebas de Software y seguridad | 2/2 | Listo |
+| Despliegue | 2/2 | Listo |
+| Monitoreo | 6/6 | Listo |
+| Mantenimiento | 5/5 | Listo (falta activar 3 secrets en GitHub para el cron en producción) |
+| Construcción del producto final | 3/3 | Listo |
 | Sustentación oral | ?/2 | Depende de la práctica del equipo |
 
 **20/20 puntos con evidencia sólida ya cubiertos** (fuera de la sustentación oral, que depende de la exposición en vivo). Único pendiente operativo: agregar los 3 secrets de GitHub Actions para que el cron de mantenimiento corra contra la base de datos real de producción.

@@ -1,6 +1,9 @@
 from django.contrib import admin
 
-from memos_cafe.caja.models import Caja, Comprobante, MovimientoCaja, Pago
+from memos_cafe.caja.models import Caja
+from memos_cafe.caja.models import Comprobante
+from memos_cafe.caja.models import MovimientoCaja
+from memos_cafe.caja.models import Pago
 
 
 class MovimientoCajaInline(admin.TabularInline):
@@ -20,7 +23,15 @@ class PagoInline(admin.TabularInline):
 
 @admin.register(Caja)
 class CajaAdmin(admin.ModelAdmin):
-    list_display = ["id", "usuario", "estado", "monto_inicial", "monto_final", "fecha_apertura", "fecha_cierre"]
+    list_display = [
+        "id",
+        "usuario",
+        "estado",
+        "monto_inicial",
+        "monto_final",
+        "fecha_apertura",
+        "fecha_cierre",
+    ]
     list_filter = ["estado", "fecha_apertura"]
     search_fields = ["usuario__email"]
     ordering = ["-fecha_apertura"]
@@ -31,7 +42,16 @@ class CajaAdmin(admin.ModelAdmin):
 
 @admin.register(Pago)
 class PagoAdmin(admin.ModelAdmin):
-    list_display = ["id", "orden", "caja", "metodo_pago", "monto", "vuelto", "estado", "fecha"]
+    list_display = [
+        "id",
+        "orden",
+        "caja",
+        "metodo_pago",
+        "monto",
+        "vuelto",
+        "estado",
+        "fecha",
+    ]
     list_filter = ["estado", "metodo_pago", "fecha"]
     search_fields = ["orden__id", "caja__id"]
     ordering = ["-fecha"]
@@ -51,7 +71,14 @@ class MovimientoCajaAdmin(admin.ModelAdmin):
 
 @admin.register(Comprobante)
 class ComprobanteAdmin(admin.ModelAdmin):
-    list_display = ["__str__", "tipo", "pago", "cliente_nombre", "cliente_ruc_dni", "fecha_emision"]
+    list_display = [
+        "__str__",
+        "tipo",
+        "pago",
+        "cliente_nombre",
+        "cliente_ruc_dni",
+        "fecha_emision",
+    ]
     list_filter = ["tipo", "fecha_emision"]
     search_fields = ["serie", "numero", "cliente_nombre", "cliente_ruc_dni"]
     ordering = ["-fecha_emision"]

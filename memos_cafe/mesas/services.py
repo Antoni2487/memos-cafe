@@ -9,6 +9,7 @@ from django.utils import timezone
 # Las vistas de mesas/api/ nunca importan estos modulos directo (ver
 # .importlinter, contrato "vistas-no-cruzan-apps-de-negocio"): siempre
 # pasan por SesionMesaService, que es quien conoce el cruce.
+from memos_cafe.caja.models import Caja
 from memos_cafe.caja.models import Pago
 from memos_cafe.caja.models import SolicitudCobro
 from memos_cafe.mesas.models import ElementoPlano
@@ -193,16 +194,16 @@ class SesionMesaService:
 
     @staticmethod
     @transaction.atomic
-    def registrar_pedido(mesa: Mesa, items: list[dict]) -> Orden | PedidoPorConfirmar:
-        """Pedido del cliente desde el QR. Hay un solo flujo:
+    def registrar_pedido(mesa: Mesa, items: list[dict]) -> Orden:
+        """Pedido del cliente desde el QR: siempre va directo a Cocina.
 
-        - la mesa no tiene pedido: queda como PedidoPorConfirmar hasta que
-          un mesero vea que hay gente sentada y lo confirme (evita pedidos
-          con una foto del QR). Si ya habia uno pendiente (otro celular de
-          la misma mesa), los items se suman a ese;
-        - la mesa ya tiene una orden (confirmada o tomada por el mesero):
-          es una ronda mas y va directo a Cocina. A los meseros les llega
-          un aviso para que sepan que la mesa pidio algo mas.
+        - la mesa no tiene pedido: se abre la orden en el momento, a nombre
+          de quien tiene la caja abierta (el turno que atiende el local), y
+          la comanda llega a Cocina sin esperar a ningun mesero;
+        - la mesa ya tiene una orden: es una ronda mas.
+
+        En los dos casos a los meseros les llega un aviso informativo (no
+        tienen que aceptar nada) para que sepan que la mesa pidio.
         """
         mesa = Mesa.objects.select_for_update().get(pk=mesa.pk)
 
@@ -217,17 +218,45 @@ class SesionMesaService:
             orden.refresh_from_db()
             return orden
 
-        SesionMesaService.expirar_vencidos()
-        pedido = PedidoPorConfirmar.objects.filter(
+        caja = Caja.objects.get_sesion_abierta()
+        if caja is None:
+            msg = (
+                "En este momento no estamos tomando pedidos por QR. "
+                "Llama a tu mesero y te atiende al toque."
+            )
+            raise ValueError(msg)
+
+        SesionMesaService._asegurar_sesion(mesa, caja.usuario)
+        orden = OrdenService.crear_orden(
+            usuario=caja.usuario,
+            tipo_orden=Orden.TipoOrden.MESA,
             mesa=mesa,
-            estado=PedidoPorConfirmar.Estado.PENDIENTE,
-        ).first()
-        if pedido is None:
-            pedido = PedidoPorConfirmar(mesa=mesa, items=[])
-        pedido.items = [*pedido.items, *(_item_a_json(item) for item in items)]
-        pedido.save()
-        notificar(["meseros"], _evento_por_confirmar(pedido, "pedido.por_confirmar"))
-        return pedido
+            detalles=items,
+            origen=Comanda.Origen.QR,
+        )
+        notificar(["meseros"], _evento_ronda_qr(mesa, 1, items))
+        return orden
+
+    @staticmethod
+    def llamar_mesero(mesa: Mesa, motivo: str = "") -> None:
+        """La campanita del cliente: avisa a los meseros sin que el cliente
+        tenga que buscarlos con la mirada."""
+        notificar(
+            ["meseros"],
+            {
+                "type": "mesa.llama_mesero",
+                "mesa_numero": mesa.numero,
+                "motivo": motivo,
+            },
+        )
+
+    @staticmethod
+    def comandas_en_cocina() -> int:
+        """Cuantas comandas hay en cola o en preparacion ahora mismo: con
+        eso el cliente ve una hora aproximada en la que le sirven."""
+        return Comanda.objects.filter(
+            estado__in=[Comanda.Estado.PENDIENTE, Comanda.Estado.EN_PREPARACION],
+        ).count()
 
     @staticmethod
     @transaction.atomic

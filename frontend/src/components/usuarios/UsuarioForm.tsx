@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Check, Circle, Lock, Mail } from "lucide-react";
+import CampoEnVivo from "../common/CampoEnVivo";
+import { reglasPassword, revisarEmail, type Revision } from "../../utils/validacionEnVivo";
 import { FormModal, InputField } from "../common";
 import { ROLES } from "../../utils/constants";
 import { esSoloAlfabetico, esEmailValido, LIMITES, MENSAJES } from "../../utils/validators";
@@ -54,21 +57,30 @@ export default function UsuarioForm({ abierto, usuario, onGuardar, onCerrar, car
     setErrores({});
   }
 
-  const set = (campo: Campo) => (val: string) => setForm((f) => ({ ...f, [campo]: val }));
+  const set = (campo: Campo) => (val: string) => {
+    setForm((f) => ({ ...f, [campo]: val }));
+    // El nombre se revisa mientras se escribe (una letra fuera de lugar se ve al toque).
+    if (campo === "name") setErrores((prev) => ({ ...prev, name: validarCampo("name", val) || undefined }));
+  };
 
   const validarCampo = (campo: Campo, valor: string): string | null => {
     switch (campo) {
       case "name":
         if (valor && !esSoloAlfabetico(valor)) return MENSAJES.SOLO_ALFABETICO;
         return null;
-      case "email":
-        if (!valor) return "El email es obligatorio";
-        if (!esEmailValido(valor)) return MENSAJES.EMAIL_INVALIDO;
+      case "email": {
+        if (!valor) return "Escribe el correo con el que va a ingresar.";
+        const r = revisarEmail(valor);
+        if (r.estado !== "ok" || !esEmailValido(valor)) return r.mensaje || MENSAJES.EMAIL_INVALIDO;
         return null;
-      case "password":
-        if (!usuario && !valor) return "La contraseña es obligatoria";
-        if (valor && valor.length < 8) return "Mínimo 8 caracteres";
+      }
+      case "password": {
+        if (!usuario && !valor) return "Crea una contraseña para este usuario.";
+        if (!valor) return null;
+        const falta = reglasPassword(valor).filter((r) => !r.cumple);
+        if (falta.length) return `Falta: ${falta.map((r) => r.texto.toLowerCase()).join(", ")}.`;
         return null;
+      }
       default:
         return null;
     }
@@ -113,27 +125,37 @@ export default function UsuarioForm({ abierto, usuario, onGuardar, onCerrar, car
         maxLength={LIMITES.NOMBRE_USUARIO}
         error={errores.name}
       />
-      <InputField
-        label="Email"
+      <CampoEnVivo
+        label="Correo *"
         type="email"
-        value={form.email}
-        onChange={set("email")}
-        onBlur={handleBlur("email")}
-        placeholder="correo@ejemplo.com"
-        required
+        inputMode="email"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="next"
+        placeholder="nombre@memos.pe"
         maxLength={LIMITES.EMAIL}
-        error={errores.email}
+        value={form.email}
+        onChange={(v) => setForm((f) => ({ ...f, email: v.replace(/\s/g, "") }))}
+        onBlur={(e) => handleBlur("email")(e.target.value)}
+        revision={revisionCorreo(form.email, errores.email)}
+        exigir={!!errores.email}
+        onSugerencia={(v) => setForm((f) => ({ ...f, email: v }))}
+        icono={<Mail className="size-4.5" />}
       />
-      <InputField
-        label={usuario ? "Nueva contraseña (opcional)" : "Contraseña"}
+      <CampoEnVivo
+        label={usuario ? "Nueva contraseña (opcional)" : "Contraseña *"}
         type="password"
-        value={form.password}
-        onChange={set("password")}
-        onBlur={handleBlur("password")}
-        placeholder="***********"
-        required={!usuario}
+        autoComplete="new-password"
+        enterKeyHint="next"
+        placeholder={usuario ? "Déjala vacía para no cambiarla" : "Crea una contraseña"}
         maxLength={LIMITES.PASSWORD}
-        error={errores.password}
+        value={form.password}
+        onChange={(v) => setForm((f) => ({ ...f, password: v }))}
+        onBlur={(e) => handleBlur("password")(e.target.value)}
+        revision={errores.password ? { estado: "error", mensaje: errores.password } : { estado: "vacio", mensaje: "" }}
+        icono={<Lock className="size-4.5" />}
+        debajo={(!usuario || form.password) && <ReglasPassword valor={form.password} />}
       />
       <InputField
         label="Rol"
@@ -142,5 +164,36 @@ export default function UsuarioForm({ abierto, usuario, onGuardar, onCerrar, car
         options={ROLES_OPTIONS}
       />
     </FormModal>
+  );
+}
+
+/** Mientras escribe muestra la ayuda en vivo; si ya intentó guardar, el error. */
+function revisionCorreo(valor: string, error?: string): Revision {
+  const r = revisarEmail(valor);
+  if (error && r.estado !== "ok") return { estado: "error", mensaje: r.mensaje || error };
+  return r;
+}
+
+/** Las reglas se ven desde antes de escribir y se van marcando solas. */
+function ReglasPassword({ valor }: { valor: string }) {
+  const reglas = reglasPassword(valor);
+  const cumplidas = reglas.filter((r) => r.cumple).length;
+  return (
+    <div className="rounded-xl bg-beige px-3 py-2.5">
+      <div className="mb-2 flex gap-1" aria-hidden>
+        {reglas.map((r, i) => (
+          <span key={r.id} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i < cumplidas ? "bg-salvia" : "bg-linea"}`} />
+        ))}
+      </div>
+      <ul className="grid gap-1 sm:grid-cols-2" aria-label="Requisitos de la contraseña">
+        {reglas.map((r) => (
+          <li key={r.id} className={`flex items-center gap-1.5 text-[12.5px] transition-colors ${r.cumple ? "text-exito" : "text-suave"}`}>
+            {r.cumple ? <Check className="check-aparece size-3.5 shrink-0" strokeWidth={2.6} /> : <Circle className="size-3 shrink-0" />}
+            {r.texto}
+            <span className="sr-only">{r.cumple ? "(cumplido)" : "(pendiente)"}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

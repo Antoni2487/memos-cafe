@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
+import CampoEnVivo from "../../components/common/CampoEnVivo";
+import { formatearCelular, revisarTelefono, soloDigitosTelefono } from "../../utils/validacionEnVivo";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft, Bike, Check, ChevronRight, Minus, Plus, Search, ShoppingBag, Trash2, UtensilsCrossed, X, type LucideIcon,
+  ArrowLeft, Bike, Check, ChevronRight, Minus, Phone, Plus, Search, ShoppingBag, Trash2, UtensilsCrossed, X, type LucideIcon,
 } from "lucide-react";
 import { LoadingSpinner } from "../../components/common";
 import mesasService from "../../services/mesasService";
 import ordenesService, { type DetalleOrdenPayload } from "../../services/ordenesService";
 import productoService from "../../services/productoService";
 import { getErrorMessage } from "../../utils/errors";
-import { esSoloAlfabetico, esSoloAlfanumerico, esSoloNumerico, LIMITES, MENSAJES, RANGOS } from "../../utils/validators";
+import { esSoloAlfabetico, esSoloAlfanumerico, LIMITES, MENSAJES, RANGOS } from "../../utils/validators";
 import { PLATAFORMA_DELIVERY, TIPO_ORDEN } from "../../utils/constants";
 import type { MesaPlano, Orden, Producto, Promocion, TipoOrden } from "../../types";
 
@@ -139,7 +141,8 @@ export default function TomarPedidoPage() {
       if (!cliente.plataforma) e.plataforma = "Elige la plataforma";
       if (cliente.plataforma === PLATAFORMA_DELIVERY.OTRO && !cliente.plataformaOtra.trim()) e.plataformaOtra = "Escribe cuál";
       else if (cliente.plataformaOtra && !esSoloAlfanumerico(cliente.plataformaOtra)) e.plataformaOtra = MENSAJES.SOLO_ALFANUMERICO;
-      if (cliente.telefono && !esSoloNumerico(cliente.telefono)) e.telefono = MENSAJES.SOLO_NUMERICO;
+      const tel = revisarTelefono(cliente.telefono);
+      if (tel.estado === "error" || tel.estado === "incompleto") e.telefono = tel.mensaje;
       if (cliente.direccion && !esSoloAlfanumerico(cliente.direccion)) e.direccion = MENSAJES.SOLO_ALFANUMERICO;
     }
     setErrores(e);
@@ -443,7 +446,19 @@ function PasoDestino({
           </div>
           {cliente.plataforma === PLATAFORMA_DELIVERY.OTRO && campo("plataformaOtra", "¿Cuál?")}
           {campo("nombre", "Nombre del cliente")}
-          {campo("telefono", "Teléfono", { inputMode: "tel" })}
+          <CampoEnVivo
+            label="Celular del cliente (opcional)"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            enterKeyHint="next"
+            placeholder="987 654 321"
+            value={formatearCelular(cliente.telefono)}
+            onChange={(v) => setCliente({ ...cliente, telefono: /[a-zA-Z]/.test(v) ? cliente.telefono : soloDigitosTelefono(v) })}
+            revision={revisarTelefono(cliente.telefono)}
+            exigir={!!errores.telefono}
+            icono={<Phone className="size-4.5" />}
+          />
           <div className="sm:col-span-2">{campo("direccion", "Dirección de entrega")}</div>
         </div>
       )}

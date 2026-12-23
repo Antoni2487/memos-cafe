@@ -50,21 +50,27 @@ class TestModuloHabilitado:
 
     def test_admin_siempre_pasa_aunque_este_en_false(self, admin_user):
         PermisoRol.objects.update_or_create(
-            modulo="mesas", rol="admin", defaults={"puede_acceder": False}
+            modulo="mesas",
+            rol="admin",
+            defaults={"puede_acceder": False},
         )
         permiso = modulo_requerido("mesas")()
         assert permiso.has_permission(_request_de(admin_user), None) is True
 
     def test_rol_con_puede_acceder_true_pasa(self, mesero_user):
         PermisoRol.objects.update_or_create(
-            modulo="ordenes", rol="mesero", defaults={"puede_acceder": True}
+            modulo="ordenes",
+            rol="mesero",
+            defaults={"puede_acceder": True},
         )
         permiso = modulo_requerido("ordenes")()
         assert permiso.has_permission(_request_de(mesero_user), None) is True
 
     def test_rol_con_puede_acceder_false_bloquea(self, mesero_user):
         PermisoRol.objects.update_or_create(
-            modulo="mesas", rol="mesero", defaults={"puede_acceder": False}
+            modulo="mesas",
+            rol="mesero",
+            defaults={"puede_acceder": False},
         )
         permiso = modulo_requerido("mesas")()
         assert permiso.has_permission(_request_de(mesero_user), None) is False
@@ -89,10 +95,23 @@ class TestModuloHabilitado:
     def test_no_confunde_modulos_distintos(self, cajero_user):
         """puede_acceder=True en 'caja' no debe habilitar 'reportes'."""
         PermisoRol.objects.update_or_create(
-            modulo="caja", rol="cajero", defaults={"puede_acceder": True}
+            modulo="caja",
+            rol="cajero",
+            defaults={"puede_acceder": True},
         )
         PermisoRol.objects.update_or_create(
-            modulo="reportes", rol="cajero", defaults={"puede_acceder": False}
+            modulo="reportes",
+            rol="cajero",
+            defaults={"puede_acceder": False},
         )
-        assert modulo_requerido("caja")().has_permission(_request_de(cajero_user), None) is True
-        assert modulo_requerido("reportes")().has_permission(_request_de(cajero_user), None) is False
+        assert (
+            modulo_requerido("caja")().has_permission(_request_de(cajero_user), None)
+            is True
+        )
+        assert (
+            modulo_requerido("reportes")().has_permission(
+                _request_de(cajero_user),
+                None,
+            )
+            is False
+        )

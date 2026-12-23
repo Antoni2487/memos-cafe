@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, BellOff, BellRing, Check, ChefHat, Maximize2, Minimize2, Package, Volume2 } from "lucide-react";
+import { Bell, BellOff, BellRing, Check, ChefHat, Clock, Maximize2, Minimize2, Package, Volume2 } from "lucide-react";
 import { useCocina, type ComandaTablero } from "../../hooks/useCocina";
 import { useReloj } from "../../hooks/useReloj";
 import { LoadingSpinner } from "../../components/common";
@@ -212,6 +212,14 @@ function TarjetaComanda({
       <header className="flex items-start justify-between gap-3 px-4 pt-3">
         <div className="min-w-0">
           <h4 className="font-display text-[26px] font-semibold leading-tight text-balance break-words text-espresso">{destino(c)}</h4>
+          <p className="mt-0.5 flex items-center gap-1 text-[13px] font-medium text-suave">
+            <Clock className="size-3.5" strokeWidth={2.2} aria-hidden />
+            Llegó a las{" "}
+            <time dateTime={c.creada_en} className="font-semibold text-espresso tabular-nums">
+              {new Date(c.creada_en).toLocaleTimeString("es-PE", { hour: "numeric", minute: "2-digit" })}
+            </time>
+            {c.origen === "qr" && <span className="ml-1 rounded-full bg-salvia-clara px-2 py-px text-[11px] font-bold text-salvia-osc">QR</span>}
+          </p>
           {(c.numero > 1 || empacar) && (
             <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {c.numero > 1 && (

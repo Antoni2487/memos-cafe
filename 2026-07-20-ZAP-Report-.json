@@ -109,13 +109,13 @@
 			"statistic": "11"
 		}
 	],
-	"site":[ 
+	"site":[
 		{
 			"@name": "http://localhost:8000",
 			"@host": "localhost",
 			"@port": "8000",
 			"@ssl": "false",
-			"alerts": [ 
+			"alerts": [
 				{
 					"pluginid": "40018",
 					"alertRef": "40018",
@@ -125,7 +125,7 @@
 					"confidence": "2",
 					"riskdesc": "Alto (Media)",
 					"desc": "<p>Inyecci\u00F3n SQL puede ser posible.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "25",
 							"uri": "http://localhost:8000/api/auth/login/",
@@ -165,7 +165,7 @@
 					"confidence": "3",
 					"riskdesc": "Medio (Alta)",
 					"desc": "<p>La Pol\u00EDtica de seguridad de contenido (CSP) es una capa adicional de seguridad que ayuda a detectar y mitigar ciertos tipos de ataques, incluidos Cross Site Scripting (XSS) y ataques de inyecci\u00F3n de datos. Estos ataques se utilizan para todo, desde el robo de datos hasta la desfiguraci\u00F3n del sitio o la distribuci\u00F3n de malware. CSP proporciona un conjunto de encabezados HTTP est\u00E1ndar que permiten a los propietarios de sitios web declarar fuentes de contenido aprobadas que los navegadores deber\u00EDan poder cargar en esa p\u00E1gina; los tipos cubiertos son JavaScript, CSS, marcos HTML, fuentes, im\u00E1genes y objetos incrustados como applets de Java, ActiveX, archivos de audio y video.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "3",
 							"uri": "http://localhost:8000/api/",
@@ -215,7 +215,7 @@
 					"confidence": "2",
 					"riskdesc": "Medio (Media)",
 					"desc": "<p>La carga de datos del navegador web puede ser posible, debido a una mala configuraci\u00F3n de Cross Origin Resource Sharing (CORS) en el servidor web.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "7",
 							"uri": "http://localhost:8000/static/debug_toolbar/css/print.css",
@@ -265,7 +265,7 @@
 					"confidence": "2",
 					"riskdesc": "Bajo (Media)",
 					"desc": "<p>Esta p\u00E1gina contiene un mensaje de error/advertencia que podr\u00EDa revelar informaci\u00F3n sensible como la ubicaci\u00F3n del archivo que produjo la excepci\u00F3n no controlada. Esta informaci\u00F3n puede ser usada para lanzas futuros ataques contra la aplicaci\u00F3n web. La alerta podr\u00EDa ser una falso positivo si el mensaje de error es encontrado dentro de una p\u00E1gina de documentaci\u00F3n.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "2",
 							"uri": "http://localhost:8000/api/",
@@ -295,7 +295,7 @@
 					"confidence": "3",
 					"riskdesc": "Bajo (Alta)",
 					"desc": "<p>El servidor web/aplicaci\u00F3n est\u00E1 filtrando informaci\u00F3n de versi\u00F3n a trav\u00E9s de la cabecera de respuesta HTTP \"Server\". El acceso a dicha informaci\u00F3n puede facilitar a los atacantes la identificaci\u00F3n de otras vulnerabilidades a las que est\u00E1 sujeto su servidor web/aplicaci\u00F3n.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "6",
 							"uri": "http://localhost:8000/api/",
@@ -365,7 +365,7 @@
 					"confidence": "2",
 					"riskdesc": "Informativo (Media)",
 					"desc": "<p>La aplicaci\u00F3n parece ser una aplicaci\u00F3n web moderna. Si necesita explorarla autom\u00E1ticamente, el Ajax Spider puede ser m\u00E1s eficaz que el est\u00E1ndar.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "5",
 							"uri": "http://localhost:8000/api/",
@@ -415,7 +415,7 @@
 					"confidence": "2",
 					"riskdesc": "Informativo (Media)",
 					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "4",
 							"uri": "http://localhost:8000/api/",
@@ -475,7 +475,7 @@
 					"confidence": "3",
 					"riskdesc": "Informativo (Alta)",
 					"desc": "<p>La petici\u00F3n en cuesti\u00F3n se ha identificado como una petici\u00F3n de autenticaci\u00F3n. El campo \"Otra informaci\u00F3n\" contiene un conjunto de l\u00EDneas key=vvalue que identifican cualquier campo relevante. Si la solicitud est\u00E1 en un contexto que tiene un m\u00E9todo de autenticaci\u00F3n configurado como \"Detecci\u00F3n autom\u00E1tica\", esta regla cambiar\u00E1 la autenticaci\u00F3n para que coincida con la petici\u00F3n identificada.</p>",
-					"instances":[ 
+					"instances":[
 						{
 							"id": "0",
 							"uri": "http://localhost:8000/api/auth/login/",

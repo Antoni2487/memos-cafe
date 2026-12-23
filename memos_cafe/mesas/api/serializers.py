@@ -195,6 +195,22 @@ class SolicitarCobroQRSerializer(serializers.Serializer):
     metodo_pago_sugerido = serializers.ChoiceField(choices=Pago.MetodoPago.choices)
 
 
+class LlamarMeseroQRSerializer(serializers.Serializer):
+    """Body de POST /api/mesas/qr/<codigo>/llamar-mesero/."""
+
+    motivo = serializers.ChoiceField(
+        choices=[
+            ("", "Sin motivo"),
+            ("atencion", "Necesita atencion"),
+            ("cubiertos", "Cubiertos o servilletas"),
+            ("agua", "Agua"),
+            ("consulta", "Una consulta"),
+        ],
+        required=False,
+        default="",
+    )
+
+
 class DetalleQRSerializer(serializers.ModelSerializer):
     """Lo minimo que el cliente necesita ver de cada item de su pedido."""
 
@@ -287,3 +303,6 @@ class SesionMesaQREstadoSerializer(serializers.Serializer):
     # El pedido que espera confirmacion, o el ultimo rechazado/expirado
     # (para poder explicarle al cliente que paso). None si no hay.
     pedido_por_confirmar = PedidoPorConfirmarSerializer(allow_null=True)
+    # Comandas en cola o preparandose en todo el local: el cliente estima
+    # con esto a que hora le sirven.
+    comandas_en_cocina = serializers.IntegerField()

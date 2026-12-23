@@ -59,7 +59,7 @@ def test_cuadre_de_una_caja(admin_client):
 
     assert r.status_code == HTTPStatus.OK
     assert r.data["total_ventas"] == Decimal("20.00")
-    assert r.data["cantidad_pagos"] == 3  # noqa: PLR2004
+    assert r.data["cantidad_pagos"] == 3
     assert r.data["desglose_metodos"] == {
         "efectivo": Decimal("15.00"),
         "yape": Decimal("5.00"),
@@ -99,4 +99,4 @@ def test_consultas_no_crecen_con_la_cantidad_de_turnos(
         r = admin_client.get("/api/reportes/caja/", _rango())
 
     assert r.status_code == HTTPStatus.OK
-    assert len(r.data["turnos"]) == 10  # noqa: PLR2004
+    assert len(r.data["turnos"]) == 10

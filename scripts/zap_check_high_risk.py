@@ -13,9 +13,12 @@ el del contenedor Django del proyecto), sin depender de que el entorno que
 lanza el scan tenga Python instalado.
 """
 
+# ruff: noqa: T201  (script de CI: su salida es print a stdout/stderr)
 import json
 import sys
+from pathlib import Path
 
+ARGS_ESPERADOS = 2  # nombre del script + ruta del reporte
 RISKCODE_HIGH = "3"  # ZAP: 0=Info 1=Low 2=Medium 3=High
 
 
@@ -29,24 +32,26 @@ def alertas_high(reporte: dict) -> list[dict]:
             instancias = alerta.get("instances") or [{}]
             encontradas.append(
                 {
-                    "nombre": alerta.get("alert") or alerta.get("name") or "(sin nombre)",
+                    "nombre": alerta.get("alert")
+                    or alerta.get("name")
+                    or "(sin nombre)",
                     "url": instancias[0].get("uri", nombre_site),
                     "confianza": alerta.get("confidence", "?"),
                     "cwe": alerta.get("cweid", "?"),
                     "descripcion": (alerta.get("desc") or "").split("\n")[0][:200],
-                }
+                },
             )
     return encontradas
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
+    if len(sys.argv) != ARGS_ESPERADOS:
         print("Uso: python zap_check_high_risk.py <reporte.json>", file=sys.stderr)
         return 2
 
     ruta = sys.argv[1]
     try:
-        with open(ruta, encoding="utf-8") as f:
+        with Path(ruta).open(encoding="utf-8") as f:
             reporte = json.load(f)
     except (OSError, json.JSONDecodeError) as e:
         print(f"No se pudo leer el reporte '{ruta}': {e}", file=sys.stderr)

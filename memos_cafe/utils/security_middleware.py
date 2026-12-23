@@ -22,6 +22,8 @@ class APICSPMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        if request.path.startswith("/api/") and not request.path.startswith(self.RUTAS_EXCLUIDAS):
+        if request.path.startswith("/api/") and not request.path.startswith(
+            self.RUTAS_EXCLUIDAS,
+        ):
             response["Content-Security-Policy"] = "default-src 'none'"
         return response

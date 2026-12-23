@@ -1,5 +1,8 @@
-"""Primer pedido por QR de una mesa libre: espera a que un mesero confirme
-que hay gente sentada. Despues, las rondas van directo a Cocina."""
+"""Pedido por QR: va siempre directo a Cocina, tambien el primero de una
+mesa libre (ya no espera a que un mesero lo confirme).
+
+Los pedidos "por confirmar" quedan solo como datos viejos: las pruebas de
+confirmar/rechazar/expirar los crean a mano con _pendiente()."""
 
 from datetime import timedelta
 from decimal import Decimal
@@ -11,6 +14,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from memos_cafe.caja.models import Caja
 from memos_cafe.caja.tests.factories import CajaFactory
 from memos_cafe.caja.tests.factories import MesaFactory
 from memos_cafe.mesas.models import Mesa
@@ -55,6 +59,23 @@ def _cliente(usuario=None):
     return client
 
 
+def _pendiente(mesa, producto, cantidad=1, nota=""):
+    """Un primer pedido de antes del cambio, esperando al mesero."""
+    return PedidoPorConfirmar.objects.create(
+        mesa=mesa,
+        items=[
+            {
+                "producto": producto.pk,
+                "promocion": None,
+                "cantidad": cantidad,
+                "nota": nota,
+                "nombre": producto.nombre,
+                "precio": str(producto.precio),
+            },
+        ],
+    )
+
+
 def _pedir(mesa, producto, cantidad=1, nota=""):
     return _cliente().post(
         f"/api/mesas/qr/{mesa.codigo_qr}/pedido/",
@@ -64,18 +85,37 @@ def _pedir(mesa, producto, cantidad=1, nota=""):
 
 
 class TestPrimerPedido:
-    def test_queda_por_confirmar_sin_crear_orden(self, mesa, producto):
-        r = _pedir(mesa, producto, cantidad=2)
+    def test_va_directo_a_cocina_sin_esperar_al_mesero(self, mesa, producto):
+        r = _pedir(mesa, producto, cantidad=2, nota="sin azucar")
 
-        assert r.status_code == HTTPStatus.ACCEPTED
-        pedido = r.data["pedido_por_confirmar"]
-        assert pedido["estado"] == "pendiente"
-        assert pedido["total"] == "19.00"
-        assert not Orden.objects.filter(mesa=mesa).exists()
+        assert r.status_code == HTTPStatus.CREATED
+        assert r.data["total"] == "19.00"
+        orden = Orden.objects.get(mesa=mesa, estado=Orden.Estado.ABIERTA)
+        comanda = orden.comandas.get()
+        assert comanda.origen == Comanda.Origen.QR
+        detalle = comanda.detalles.get()
+        assert (detalle.cantidad, detalle.nota) == (2, "sin azucar")
+        assert not PedidoPorConfirmar.objects.filter(mesa=mesa).exists()
         mesa.refresh_from_db()
-        assert mesa.estado == Mesa.Estado.LIBRE
+        assert mesa.estado == Mesa.Estado.OCUPADA
+        assert SesionMesaService.sesion_activa(mesa) is not None
 
-    def test_avisa_a_los_meseros(
+    def test_la_venta_queda_a_nombre_de_quien_tiene_la_caja(self, mesa, producto):
+        _pedir(mesa, producto)
+
+        orden = Orden.objects.get(mesa=mesa)
+        assert orden.usuario == Caja.objects.get_sesion_abierta().usuario
+
+    def test_sin_caja_abierta_no_se_puede_pedir(self, mesa, producto):
+        Caja.objects.update(estado="cerrada")
+
+        r = _pedir(mesa, producto)
+
+        assert r.status_code == HTTPStatus.BAD_REQUEST
+        assert "Llama a tu mesero" in str(r.data["detail"])
+        assert not Orden.objects.filter(mesa=mesa).exists()
+
+    def test_los_meseros_solo_se_enteran(
         self,
         mesa,
         producto,
@@ -91,33 +131,68 @@ class TestPrimerPedido:
         with django_capture_on_commit_callbacks(execute=True):
             _pedir(mesa, producto)
 
-        ((grupos, evento),) = enviados
-        assert grupos == ["meseros"]
-        assert evento["type"] == "pedido.por_confirmar"
-        assert evento["mesa_numero"] == mesa.numero
+        tipos = {(tuple(g), e["type"]) for g, e in enviados}
+        assert (("meseros",), "pedido.ronda_qr") in tipos
+        assert all(e["type"] != "pedido.por_confirmar" for _, e in enviados)
 
-    def test_otro_celular_de_la_mesa_se_suma_al_mismo_pedido(self, mesa, producto):
+    def test_otro_celular_de_la_mesa_suma_una_ronda(self, mesa, producto):
         _pedir(mesa, producto, cantidad=1)
-        otro = ProductoFactory(precio=Decimal("12.00"))
-        _pedir(mesa, otro, cantidad=2)
+        _pedir(mesa, ProductoFactory(precio=Decimal("12.00")), cantidad=2)
 
-        pedido = PedidoPorConfirmar.objects.get(mesa=mesa)
-        assert pedido.estado == PedidoPorConfirmar.Estado.PENDIENTE
-        assert [i["cantidad"] for i in pedido.items] == [1, 2]
+        orden = Orden.objects.get(mesa=mesa, estado=Orden.Estado.ABIERTA)
+        assert list(orden.comandas.values_list("numero", flat=True)) == [1, 2]
 
-    def test_el_cliente_ve_su_pedido_esperando(self, mesa, producto):
+    def test_el_cliente_ve_su_pedido_y_la_cola_de_cocina(self, mesa, producto):
         _pedir(mesa, producto)
 
         r = _cliente().get(f"/api/mesas/qr/{mesa.codigo_qr}/")
 
-        assert r.data["sesion_activa"] is False
-        assert r.data["orden"] is None
-        assert r.data["pedido_por_confirmar"]["estado"] == "pendiente"
+        assert r.data["sesion_activa"] is True
+        assert r.data["orden"]["comandas"][0]["estado"] == "pendiente"
+        assert r.data["comandas_en_cocina"] == 1
+
+
+class TestCampanita:
+    def test_llamar_al_mesero_avisa_a_los_meseros(
+        self,
+        mesa,
+        monkeypatch,
+        django_capture_on_commit_callbacks,
+    ):
+        enviados = []
+        monkeypatch.setattr(
+            notificar_mod,
+            "_enviar",
+            lambda grupos, evento: enviados.append((grupos, evento)),
+        )
+        with django_capture_on_commit_callbacks(execute=True):
+            r = _cliente().post(
+                f"/api/mesas/qr/{mesa.codigo_qr}/llamar-mesero/",
+                {"motivo": "agua"},
+                format="json",
+            )
+
+        assert r.status_code == HTTPStatus.CREATED
+        ((grupos, evento),) = enviados
+        assert grupos == ["meseros"]
+        assert evento == {
+            "type": "mesa.llama_mesero",
+            "mesa_numero": mesa.numero,
+            "motivo": "agua",
+        }
+
+    def test_motivo_invalido(self, mesa):
+        r = _cliente().post(
+            f"/api/mesas/qr/{mesa.codigo_qr}/llamar-mesero/",
+            {"motivo": "<script>"},
+            format="json",
+        )
+        assert r.status_code == HTTPStatus.BAD_REQUEST
 
 
 class TestConfirmacion:
     def test_confirmar_crea_la_orden_a_nombre_del_mesero(self, mesa, producto):
-        _pedir(mesa, producto, cantidad=2, nota="sin azucar")
+        _pendiente(mesa, producto, cantidad=2, nota="sin azucar")
         pedido = PedidoPorConfirmar.objects.get(mesa=mesa)
         mesero = _usuario("mesero")
 
@@ -137,7 +212,7 @@ class TestConfirmacion:
         assert pedido.resuelto_por == mesero
 
     def test_despues_de_confirmar_las_rondas_van_directo(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         SesionMesaService.confirmar_pedido(
             PedidoPorConfirmar.objects.get(mesa=mesa),
             mesero=_usuario("mesero"),
@@ -168,7 +243,7 @@ class TestConfirmacion:
         assert not PedidoPorConfirmar.objects.filter(mesa=mesa).exists()
 
     def test_no_se_puede_confirmar_dos_veces(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         pedido = PedidoPorConfirmar.objects.get(mesa=mesa)
         SesionMesaService.confirmar_pedido(pedido, mesero=_usuario("mesero"))
 
@@ -176,7 +251,7 @@ class TestConfirmacion:
             SesionMesaService.confirmar_pedido(pedido, mesero=_usuario("mesero"))
 
     def test_producto_agotado_mientras_esperaba(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         producto.disponible = False
         producto.save()
         pedido = PedidoPorConfirmar.objects.get(mesa=mesa)
@@ -189,7 +264,7 @@ class TestConfirmacion:
 
 class TestRechazoYExpiracion:
     def test_rechazar_no_crea_nada_y_el_cliente_se_entera(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         pedido = PedidoPorConfirmar.objects.get(mesa=mesa)
 
         SesionMesaService.rechazar_pedido(pedido, mesero=_usuario("mesero"))
@@ -201,7 +276,7 @@ class TestRechazoYExpiracion:
         assert r.data["pedido_por_confirmar"]["estado"] == "rechazado"
 
     def test_un_pedido_sin_respuesta_expira(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         viejo = timezone.now() - timedelta(
             minutes=SesionMesaService.MINUTOS_EXPIRA_POR_CONFIRMAR + 1,
         )
@@ -213,20 +288,20 @@ class TestRechazoYExpiracion:
             == PedidoPorConfirmar.Estado.EXPIRADO
         )
 
-    def test_tras_expirar_un_pedido_nuevo_vuelve_a_esperar(self, mesa, producto):
-        _pedir(mesa, producto)
+    def test_tras_expirar_un_pedido_nuevo_va_directo(self, mesa, producto):
+        _pendiente(mesa, producto)
         viejo = timezone.now() - timedelta(minutes=60)
         PedidoPorConfirmar.objects.filter(mesa=mesa).update(actualizado_en=viejo)
 
         r = _pedir(mesa, producto)
 
-        assert r.status_code == HTTPStatus.ACCEPTED
-        assert PedidoPorConfirmar.objects.filter(mesa=mesa).count() == 2
+        assert r.status_code == HTTPStatus.CREATED
+        assert PedidoPorConfirmar.objects.filter(mesa=mesa).count() == 1
 
 
 class TestApiDelPersonal:
     def test_mesero_lista_y_confirma(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         mesero = _cliente(_usuario("mesero"))
 
         r = mesero.get("/api/mesas/pedidos-por-confirmar/")
@@ -239,7 +314,7 @@ class TestApiDelPersonal:
         assert Orden.objects.filter(pk=r.data["orden_id"], mesa=mesa).exists()
 
     def test_cajero_puede_rechazar(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         pedido = PedidoPorConfirmar.objects.get(mesa=mesa)
 
         r = _cliente(_usuario("cajero")).post(
@@ -249,7 +324,7 @@ class TestApiDelPersonal:
         assert r.status_code == HTTPStatus.NO_CONTENT
 
     def test_cocina_y_anonimos_no(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         url = "/api/mesas/pedidos-por-confirmar/"
 
         assert _cliente(_usuario("cocina")).get(url).status_code == HTTPStatus.FORBIDDEN
@@ -265,7 +340,7 @@ class TestApiDelPersonal:
         assert admin.get(f"/api/mesas/{mesa.id}/").status_code == HTTPStatus.OK
 
     def test_sin_respuesta_en_minutos_le_llega_al_admin(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         hace = timezone.now() - timedelta(
             minutes=SesionMesaService.MINUTOS_ESCALA_POR_CONFIRMAR + 1,
         )
@@ -278,7 +353,7 @@ class TestApiDelPersonal:
 
 class TestLoQueVeElCliente:
     def _mesa_con_orden(self, mesa, producto):
-        _pedir(mesa, producto)
+        _pendiente(mesa, producto)
         SesionMesaService.confirmar_pedido(
             PedidoPorConfirmar.objects.get(mesa=mesa),
             mesero=_usuario("mesero"),
@@ -315,6 +390,6 @@ class TestLoQueVeElCliente:
         for _ in range(4):
             _pedir(mesa, ProductoFactory(), cantidad=1)
 
-        with django_assert_max_num_queries(10):
+        with django_assert_max_num_queries(11):
             r = _cliente().get(f"/api/mesas/qr/{mesa.codigo_qr}/")
         assert len(r.data["orden"]["detalles"]) == 5

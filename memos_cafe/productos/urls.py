@@ -1,10 +1,8 @@
 from rest_framework.routers import DefaultRouter
 
-from memos_cafe.productos.api.views import (
-    CategoriaViewSet,
-    ProductoViewSet,
-    PromocionViewSet,
-)
+from memos_cafe.productos.api.views import CategoriaViewSet
+from memos_cafe.productos.api.views import ProductoViewSet
+from memos_cafe.productos.api.views import PromocionViewSet
 
 router = DefaultRouter()
 router.register("categorias", CategoriaViewSet, basename="categoria")

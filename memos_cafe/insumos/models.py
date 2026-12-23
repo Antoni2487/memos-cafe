@@ -14,7 +14,7 @@ class TipoInsumo(models.Model):
 
     nombre = models.CharField(max_length=100, unique=True)
     unidad = models.CharField(max_length=5, choices=Unidad.choices)
-    stock_minimo = models.DecimalField( 
+    stock_minimo = models.DecimalField(
         max_digits=10,
         decimal_places=2,
         default=0,
@@ -78,7 +78,8 @@ class RegistroInsumo(models.Model):
         # Actualiza stock en TipoInsumo
         self.insumo.stock_actual = (
             self.insumo.registros.aggregate(
-                total=models.Sum("cantidad")
-            )["total"] or 0
+                total=models.Sum("cantidad"),
+            )["total"]
+            or 0
         )
         self.insumo.save(update_fields=["stock_actual"])

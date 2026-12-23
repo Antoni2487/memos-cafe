@@ -79,22 +79,20 @@ class TestSesionDeLaMesa:
 
 
 class TestSesionMesaServiceRegistrarPedido:
-    def test_mesa_sin_pedido_queda_por_confirmar(self):
-        """El primer pedido siempre espera a un mesero y no crea orden."""
-        CajaFactory()
+    def test_mesa_sin_pedido_va_directo_a_cocina(self):
+        """El primer pedido ya no espera a un mesero: crea la orden."""
+        caja = CajaFactory()
         mesa = MesaFactory(estado=Mesa.Estado.LIBRE)
         producto = ProductoFactory(precio=Decimal("10.00"))
         resultado = SesionMesaService.registrar_pedido(
             mesa,
             items=[{"producto": producto, "cantidad": 1}],
         )
-        assert isinstance(resultado, PedidoPorConfirmar)
-        assert not Orden.objects.filter(mesa=mesa).exists()
+        assert isinstance(resultado, Orden)
+        assert resultado.usuario == caja.usuario
+        assert not PedidoPorConfirmar.objects.filter(mesa=mesa).exists()
 
-    def test_una_sesion_vieja_sin_pedido_no_salta_la_confirmacion(self, mesero):
-        """Antes el mesero podia "abrir la mesa para QR" y el primer pedido
-        iba directo a cocina. Una sesion que quedo asi no debe saltarse la
-        confirmacion."""
+    def test_una_sesion_vieja_sin_pedido_tambien_va_directo(self, mesero):
         CajaFactory()
         mesa = MesaFactory(estado=Mesa.Estado.OCUPADA)
         SesionMesaQR.objects.create(mesa=mesa, mesero=mesero)
@@ -104,8 +102,9 @@ class TestSesionMesaServiceRegistrarPedido:
             items=[{"producto": ProductoFactory(), "cantidad": 1}],
         )
 
-        assert isinstance(resultado, PedidoPorConfirmar)
-        assert not Orden.objects.filter(mesa=mesa).exists()
+        assert isinstance(resultado, Orden)
+        abiertas = SesionMesaQR.objects.filter(mesa=mesa, cerrada_en__isnull=True)
+        assert abiertas.count() == 1
 
     def test_al_confirmar_se_crea_la_orden_en_ronda_1_a_nombre_del_mesero(
         self,
@@ -214,7 +213,7 @@ class TestMesaQREndpointsPublicos:
         assert r.data["sesion_activa"] is True
         assert r.data["orden"]["id"] == orden.id
 
-    def test_pedido_sin_sesion_activa_queda_por_confirmar(self):
+    def test_pedido_sin_sesion_activa_va_directo_a_cocina(self):
         CajaFactory()
         mesa = MesaFactory(estado=Mesa.Estado.LIBRE)
         producto = ProductoFactory(precio=Decimal("10.00"))
@@ -224,8 +223,8 @@ class TestMesaQREndpointsPublicos:
             {"items": [{"producto": producto.id, "cantidad": 1}]},
             format="json",
         )
-        assert r.status_code == 202
-        assert r.data["estado"] == "por_confirmar"
+        assert r.status_code == 201
+        assert r.data["comandas"][0]["estado"] == "pendiente"
 
     def test_pedido_completo_end_to_end(self, mesero):
         CajaFactory()
@@ -233,18 +232,14 @@ class TestMesaQREndpointsPublicos:
         producto = ProductoFactory(precio=Decimal("12.50"))
         client = APIClient()
 
-        # primer pedido: espera al mesero
+        # primer pedido: va directo a cocina
         r1 = client.post(
             f"/api/mesas/qr/{mesa.codigo_qr}/pedido/",
             {"items": [{"producto": producto.id, "cantidad": 2}]},
             format="json",
         )
-        assert r1.status_code == 202
-        orden = SesionMesaService.confirmar_pedido(
-            PedidoPorConfirmar.objects.get(pk=r1.data["pedido_por_confirmar"]["id"]),
-            mesero=mesero,
-        )
-        orden_id = orden.id
+        assert r1.status_code == 201
+        orden_id = r1.data["id"]
 
         # segunda ronda
         r2 = client.post(

@@ -2,7 +2,9 @@
 
 Sistema de punto de venta (POS) y gestión para una cafetería: mesas, comandas, cobro con métodos mixtos, control de caja, insumos, promociones, roles y reportes.
 
-Proyecto Integrador 1.
+**Demo:** https://memos-cafe.vercel.app
+
+Proyecto Integrador 1, Universidad Tecnológica del Perú (UTP).
 
 ## Funcionalidades
 

@@ -1,10 +1,11 @@
+from datetime import timedelta
+
 import pytest
 from django.utils import timezone
-from datetime import timedelta
-from memos_cafe.productos.tests.factories import (
-    CategoriaFactory, ProductoFactory, PromocionFactory
-)
 
+from memos_cafe.productos.tests.factories import CategoriaFactory
+from memos_cafe.productos.tests.factories import ProductoFactory
+from memos_cafe.productos.tests.factories import PromocionFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -19,7 +20,8 @@ class TestCategoriaModel:
         assert categoria.activo is True
 
     def test_nombre_unico(self):
-        from django.db import IntegrityError
+        from django.db import IntegrityError  # noqa: PLC0415
+
         CategoriaFactory(nombre="Cafes")
         with pytest.raises(IntegrityError):
             CategoriaFactory(nombre="Cafes")
@@ -47,12 +49,14 @@ class TestProductoModel:
         assert producto.disponible is False
 
     def test_precio_mayor_a_cero(self):
-        from decimal import Decimal
+        from decimal import Decimal  # noqa: PLC0415
+
         producto = ProductoFactory(precio=Decimal("5.50"))
         assert producto.precio > 0
 
     def test_categoria_protegida_al_eliminar(self):
-        from django.db import models
+        from django.db import models  # noqa: PLC0415
+
         campo = ProductoFactory._meta.model._meta.get_field("categoria")
         assert campo.remote_field.on_delete == models.PROTECT
 

@@ -36,7 +36,9 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v4
 
+      # Sin secrets no hay nada que mantener: avisa y omite los pasos siguientes.
       - name: Revisar que esten los secrets
+        id: secrets
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
@@ -48,14 +50,18 @@ jobs:
             [ -z "${!v}" ] && faltan="$faltan $v"
           done
           if [ -n "$faltan" ]; then
-            echo "::error::Faltan secrets en Settings -> Secrets and variables -> Actions:$faltan"
-            exit 1
+            echo "::warning::NO se hizo backup. Faltan secrets en Settings -> Secrets and variables -> Actions:$faltan"
+            echo "listos=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listos=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Instalar dependencias
+        if: steps.secrets.outputs.listos == 'true'
         run: uv sync --locked --no-dev
 
       - name: Limpiar tokens JWT expirados
+        if: steps.secrets.outputs.listos == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DJANGO_SETTINGS_MODULE: config.settings.production
@@ -64,6 +70,7 @@ jobs:
         run: uv run python manage.py flushexpiredtokens
 
       - name: Generar backup de la BD
+        if: steps.secrets.outputs.listos == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DJANGO_SETTINGS_MODULE: config.settings.production
@@ -72,6 +79,7 @@ jobs:
         run: uv run python manage.py backup_bd
 
       - name: Cifrar el backup
+        if: steps.secrets.outputs.listos == 'true'
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
@@ -82,6 +90,7 @@ jobs:
           done
 
       - name: Subir backup cifrado como artefacto
+        if: steps.secrets.outputs.listos == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: backup-bd-${{ github.run_id }}

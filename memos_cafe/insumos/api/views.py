@@ -1,17 +1,19 @@
-from rest_framework import mixins, status
+from rest_framework import mixins
+from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.filters import OrderingFilter
+from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
-from memos_cafe.insumos.models import RegistroInsumo, TipoInsumo
-from memos_cafe.insumos.services import RegistroInsumoService, TipoInsumoService
-from memos_cafe.insumos.api.serializers import (
-    RegistroInsumoSerializer,
-    RegistroInsumoWriteSerializer,
-    TipoInsumoSerializer,
-    TipoInsumoWriteSerializer,
-)
+from memos_cafe.insumos.api.serializers import RegistroInsumoSerializer
+from memos_cafe.insumos.api.serializers import RegistroInsumoWriteSerializer
+from memos_cafe.insumos.api.serializers import TipoInsumoSerializer
+from memos_cafe.insumos.api.serializers import TipoInsumoWriteSerializer
+from memos_cafe.insumos.models import RegistroInsumo
+from memos_cafe.insumos.models import TipoInsumo
+from memos_cafe.insumos.services import RegistroInsumoService
+from memos_cafe.insumos.services import TipoInsumoService
 from memos_cafe.utils.permissions import EsAdmin
 
 
@@ -24,6 +26,7 @@ class TipoInsumoViewSet(
     Catálogo de insumos con búsqueda, ordenación y paginación.
     Solo admin.
     """
+
     serializer_class = TipoInsumoSerializer
     permission_classes = [EsAdmin]
 
@@ -38,7 +41,8 @@ class TipoInsumoViewSet(
         stock_bajo = self.request.query_params.get("stock_bajo")
         if stock_bajo == "true":
             # Filtra insumos donde stock_actual <= stock_minimo
-            from django.db.models import F
+            from django.db.models import F  # noqa: PLC0415
+
             qs = qs.filter(stock_actual__lte=F("stock_minimo"))
         return qs
 
@@ -51,7 +55,10 @@ class TipoInsumoViewSet(
             insumo = TipoInsumoService.crear(**serializer.validated_data)
         except ValueError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(TipoInsumoSerializer(insumo).data, status=status.HTTP_201_CREATED)
+        return Response(
+            TipoInsumoSerializer(insumo).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     @action(detail=True, methods=["post"], url_path="desactivar")
     def desactivar(self, request, pk=None):
@@ -59,7 +66,7 @@ class TipoInsumoViewSet(
         insumo = self.get_object()
         TipoInsumoService.desactivar(insumo)
         return Response(TipoInsumoSerializer(insumo).data)
-    
+
     @action(detail=True, methods=["patch"], url_path="editar")
     def editar(self, request, pk=None):
         insumo = self.get_object()
@@ -88,6 +95,7 @@ class RegistroInsumoViewSet(
     Inmutable — no hay update ni delete.
     Solo admin.
     """
+
     serializer_class = RegistroInsumoSerializer
     permission_classes = [EsAdmin]
 
@@ -98,7 +106,8 @@ class RegistroInsumoViewSet(
 
     def get_queryset(self):
         return RegistroInsumo.objects.select_related(
-            "insumo", "usuario"
+            "insumo",
+            "usuario",
         ).all()
 
     @action(detail=False, methods=["post"], url_path="registrar")
